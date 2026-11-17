@@ -1,0 +1,44 @@
+# Architecture
+
+## Milestone 1
+
+```text
+config/device.json
+        |
+        v
+validated Config ---> SamplingWorker (background thread)
+                              |
+                       bounded FIFO<Sample>
+                              |
+                              v
+                      device_simulator (main thread)
+                          |               |
+                     StateMachine      JsonLog ---> stdout
+```
+
+| Component | Responsibility |
+| --- | --- |
+| `device::Config` | Load and validate the device ID, cadence, seed, and per-sensor ranges at startup. |
+| `device::SensorSimulator` | Generate bounded readings using a seeded PRNG and a mean-reverting model. CPU load raises current and temperature and lowers voltage. The thermal response is slower than the electrical response. |
+| `device::SamplingWorker` | Own the sensor model, assign a sequence number and wall-clock capture time, and schedule samples with a steady clock. Start with an immediate sample and skip catch-up bursts after delays. |
+| `telemetry::BoundedQueue` | Buffer up to 32 samples per simulator. When the queue fills, the worker waits for space. Closing the queue wakes waiters and leaves accepted samples available to drain. |
+| `device::StateMachine` | Enforce the legal transitions. The main thread owns this instance and emits a transition record when it changes state. |
+| `telemetry::JsonLog` | Serialize lifecycle, state transition, and sample records to JSON Lines and flush each line. Surface write failures to the main thread. |
+
+The worker uses a condition variable for its interval wait. A signal handler sets a lock-free flag, which the main thread checks between records and during 25 ms queue waits. On shutdown the main thread closes the queue, wakes the sampler, drains the accepted records, joins the worker, then emits the final `OFFLINE` transition. An internal exception is propagated to the main thread on join. Wall-clock adjustments can affect logged timestamps. Sequence numbers preserve sample order within each process run.
+
+The main thread writes to stdout synchronously. A blocked output sink can delay log delivery and shutdown.
+
+A sample contains a per-process sequence starting at 1, its UTC capture time, and the five readings. Its destination is currently the local diagnostic log. Each JSON line also contains `type`, `device_id`, `timestamp` and `state`. Telemetry records have `sequence` and `readings`. State transitions have `previous_state`, `event`, and `reason`. Lifecycle records identify the process start.
+
+## Planned components
+
+| Milestone | Component | Responsibility |
+| --- | --- | --- |
+| 2 | Framing and device TCP sender | Serialize versioned JSON messages behind a four-byte network-order length prefix. Cap the accepted frame size, handle short reads and writes, and reconnect with bounded delays. |
+| 2 | TCP monitor | Accept multiple connections with bounded worker count. Own the latest-device registry, event output, and heartbeat expiration based on the server's steady clock. |
+| 3 | Fault evaluator and schedule | Evaluate configurable severity thresholds before logging each sample, track hysteresis and recovery, and apply deterministic sequence-keyed sensor overrides. The monitor records heartbeat loss separately as an availability event. |
+| 4 | Integration and reports | Drive simulator/monitor subprocesses, validate structured output and state changes, and write HTML diagnostics from collected records and scenario results. |
+| 5 | CI and release | Build and run CTest on Linux, exercise sanitizers, verify the demo from a clean checkout, and publish reproducible instructions. |
+
+See the [state transition table](state_machine.md) and the [15-day plan](../PROJECT_PLAN.md).

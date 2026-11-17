@@ -1,0 +1,85 @@
+# Embedded Device Telemetry & Fault Monitor
+
+The schedule uses 15 project days in five three-day milestones. Each milestone after the first starts after the owner approves it. Status reflects work and verification in this checkout.
+
+| Milestone | Days | Estimated complexity | Status |
+| --- | --- | --- | --- |
+| 1. Foundation and device simulation | 1–3 | Medium | Complete |
+| 2. TCP networking | 4–6 | High | Pending approval |
+| 3. Fault detection and recovery | 7–9 | High | Planned |
+| 4. Automated scenarios and reporting | 10–12 | Medium | Planned |
+| 5. CI, robustness, and portfolio release | 13–15 | Medium | Planned |
+
+## Milestone 1 — Foundation and device simulation
+
+Build a standalone simulator that emits parseable telemetry, uses configurable sensor settings, and cleanly stops its sampling thread. Establish the state model and test it directly.
+
+| Day | Tasks | Files |
+| --- | --- | --- |
+| 1 | Establish C++17/CMake targets and pin dependencies. Define the telemetry sample and validate device JSON at startup. Add config tests. | `CMakeLists.txt`, `.gitignore`, `config/device.json`, `include/telemetry/`, `include/device/config.hpp`, `src/device/config.cpp`, `tests/unit/` |
+| 2 | Implement a seeded sensor simulation, legal state transitions, and a bounded producer/consumer queue. Test repeatability, bounds, queue closure, and the transition table. | `include/device/`, `src/device/`, `include/telemetry/bounded_queue.hpp`, `docs/state_machine.md`, `tests/unit/` |
+| 3 | Wire the simulator, timestamps, sequence numbers, error handling, and signal shutdown. Check configuration overrides and logs from the executable. Document the build and record results. | `src/device/main.cpp`, `src/common/`, `tests/simulator_smoke.py`, `README.md`, `CHANGELOG.md`, `docs/architecture.md`, `PROJECT_PLAN.md` |
+
+Use nlohmann/json for parsing and serialization, GoogleTest for C++ unit tests and CTest for both unit and executable checks. The worker owns sensor state and uses a steady clock for pacing. The main thread owns the state machine and JSON Lines output. A finite sample limit makes local runs repeatable. The runtime exercises startup and shutdown transitions, while tests exercise the complete transition table. Threshold evaluation and fault injection arrive in Milestone 3.
+
+- [x] Build and run CTest on Linux or WSL2.
+- [x] Verify JSON records contain device ID, UTC timestamps, sequence numbers, state, and all five sensor readings.
+- [x] Verify seed, sensor settings, and sample interval affect runtime behavior.
+- [x] Verify legal and illegal state transitions and clean shutdown.
+- [x] Pass the C++ unit tests and executable smoke test.
+
+Verification completed on Alpine Linux 3.24.4 x86-64 in a local QEMU VM using GCC 15.2 and CMake 4.2.3. A clean Debug build fetched both pinned dependencies and passed 27 of 27 CTest entries. The executable smoke test checked SIGINT and SIGTERM while the sampler waited on a 60-second interval. A separate Windows Release build using MSVC passed 27 of 27 CTest entries with the POSIX signal checks skipped. The Linux run satisfies the platform criterion. WSL2 remains unverified on this host.
+
+A blocked stdout sink can delay shutdown because the simulator flushes diagnostic records synchronously.
+
+## Milestone 2 — TCP networking
+
+| Day | Tasks |
+| --- | --- |
+| 4 | Specify the protocol envelope, version, message types, and frame limit in `docs/protocol.md`. Implement socket ownership, bounded frame parsing, and exact reads and writes. Exercise fragmented, combined, malformed, and truncated frames. |
+| 5 | Add a TCP monitoring service and `config/monitor.json`. Use an accept loop with a bounded number of connection workers, a synchronized latest-device registry, and structured telemetry output. Define ownership when two sessions claim the same device ID. Verify two simultaneous devices. |
+| 6 | Add the simulator's network sender with bounded reconnect delays, heartbeat messages, and a server timeout based on the receiver's steady clock. Check peer shutdown, timeout, reconnect, and clean service teardown. |
+
+Accept when two devices exchange valid frames concurrently, peer closure and missing heartbeats are handled safely, reporting resumes after reconnect, and networking tests pass.
+
+## Milestone 3 — Fault detection and recovery
+
+| Day | Tasks |
+| --- | --- |
+| 7 | Add configurable warning and critical rules for high temperature, low voltage, high current, and missing sensor readings. Validate threshold order and write unit tests for boundaries and severity aggregation. |
+| 8 | Implement hysteresis, a healthy-sample recovery window, and timestamped events on fault changes. Connect outcomes to the state machine. Distinguish sensor faults from the server's heartbeat-based availability. |
+| 9 | Add JSON fault schedules keyed by device sample sequence and `scripts/inject_faults.py` scenario generation. Run warning, critical, unavailable-sensor, and recovery cases and update state documentation. |
+
+Accept when injected faults select the documented severity and state, hysteresis prevents boundary oscillation, recovery follows the configured rule, and tests cover healthy, warning, critical, and recovery cases.
+
+## Milestone 4 — Automated scenarios and reporting
+
+| Day | Tasks |
+| --- | --- |
+| 10 | Build a Python integration harness that allocates loopback ports, waits for readiness with a deadline, captures output to per-run files, and always cleans up processes. Register it with CTest. |
+| 11 | Exercise deterministic fault/recovery, concurrent devices, heartbeat loss, and reconnect. Validate JSON records, per-session sequence progression, and state/event ordering. Persist scenario outcomes and run metadata. |
+| 12 | Add `scripts/generate_report.py` and `scripts/run_demo.py`. Build a self-contained Plotly HTML report with sensor time series, state transitions, fault markers, and scenario results. Verify chart values against captured telemetry. |
+
+Accept when the harness launches the entire system and verifies scenarios automatically, collects logs, and generates an HTML report whose plotted values match the input records.
+
+## Milestone 5 — CI, robustness, and portfolio release
+
+| Day | Tasks |
+| --- | --- |
+| 13 | Add GitHub Actions and CMake options for ASan/UBSan and a separate TSan job where supported. Exercise repeated shutdowns, invalid inputs, and resource limits. Resolve actionable runtime findings. |
+| 14 | Run build, tests, and demo in a clean checkout. Review architecture and protocol docs, finish README commands, and generate an example report from a verified run. Confirm the license with the owner. |
+| 15 | Verify the hosted CI results and artifacts, record actual test outcomes, and review the repository for public sharing. Base portfolio claims on demonstrated behavior. |
+
+Accept when a clean checkout builds and demos using the README, unit and integration tests pass locally and in hosted CI, sanitizer runs have no known findings, and the docs and example report are ready to share.
+
+## Engineering risks
+
+| Risk | Control |
+| --- | --- |
+| Shutdown hangs under backpressure | Bound queues, wake producers and consumers on close, and join workers. Test idle and active shutdown paths. |
+| TCP boundaries are mistaken for message boundaries | Use a four-byte big-endian length prefix, cap frame size, and test fragmented reads and short writes. |
+| Slow or disconnected peers consume resources | Bound workers, queues, and deadlines. Use RAII sockets and interruptible reconnect waits. |
+| Wall-clock adjustments interfere with timeouts | Use UTC wall time for diagnostics and monotonic time for scheduling and heartbeat expiry. |
+| Failure scenarios become timing-dependent | Key sensor faults to sample sequence, use ephemeral ports and readiness signals, and bound all subprocess waits. |
+| Toolchain or dependency access delays verification | Pin dependency versions and digests, support CMake source overrides for offline builds, and verify on Linux before recording acceptance. |
+| Maximum scope exceeds one developer's capacity | Keep the server thread model small, local-file diagnostics, and a single HTML report. Preserve simulation, networking, fault logic, and tests first. |

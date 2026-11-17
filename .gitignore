@@ -1,0 +1,7 @@
+/build/
+/build-*/
+/.local-tools/
+/reports/*
+!/reports/.gitkeep
+__pycache__/
+*.jsonl
