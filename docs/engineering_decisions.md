@@ -52,6 +52,8 @@ Review also found that a log failure inside a monitor worker could stop the serv
 
 An invalid UTF-8 frame exposed a diagnostic-path failure. The JSON parser's exception text contained the invalid byte, and strict JSON serialization of that error failed. The monitor now replaces invalid UTF-8 when serializing diagnostics, so the offending connection is rejected while the service continues. A regression scenario verifies a healthy device can stream afterward.
 
+The ASan/UBSan run exposed a timing assumption in the original smoke test. It compared whole-process runtimes for two sampling configurations, which included variable sanitizer startup overhead. Cadence assertions now compare captured sample spans and preserve the check that changing the configured interval changes observed sampling behavior.
+
 ## CI action versions
 
 The workflow uses the major versions documented by the upstream action repositories at release preparation. Hosted execution remains pending publication. The upstream usage references are [checkout](https://github.com/actions/checkout), [setup-python](https://github.com/actions/setup-python), and [upload-artifact](https://github.com/actions/upload-artifact).
