@@ -32,9 +32,11 @@ def run_demo(build_dir: Path, output: Path) -> Path:
     try:
         with Run(output, build_dir, SOURCE) as run:
             run.monitor()
+            models = json.loads((SOURCE / "config/device.json").read_text(encoding="utf-8"))["sensors"]
             faulty, _ = run.device("demo-faulty", samples=65, sample_interval_ms=50,
-                                   schedule=demonstration_schedule())
-            healthy, _ = run.device("demo-healthy", samples=65, sample_interval_ms=50)
+                                   schedule=demonstration_schedule(), sensors=models)
+            healthy, _ = run.device("demo-healthy", samples=65, sample_interval_ms=50,
+                                    sensors=models, seed=43)
             for child in (faulty, healthy):
                 child.wait(timeout=15)
                 run.stop(child)

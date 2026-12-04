@@ -1,0 +1,19 @@
+demo-healthy CONNECTED (hello)
+demo-faulty CONNECTED (hello)
+demo-healthy state INITIALIZING -> NORMAL
+demo-faulty state INITIALIZING -> NORMAL
+demo-faulty state NORMAL -> WARNING
+demo-faulty state WARNING -> FAULT
+demo-faulty state FAULT -> RECOVERING
+demo-faulty state RECOVERING -> NORMAL
+demo-faulty state NORMAL -> FAULT
+demo-faulty state FAULT -> RECOVERING
+demo-faulty state RECOVERING -> FAULT
+demo-faulty state FAULT -> RECOVERING
+demo-faulty state RECOVERING -> NORMAL
+demo-faulty DISCONNECTED (unexpected_disconnect)
+demo-faulty CONNECTED (hello)
+demo-faulty state NORMAL -> OFFLINE
+demo-faulty DISCONNECTED (graceful)
+demo-healthy state NORMAL -> OFFLINE
+demo-healthy DISCONNECTED (graceful)

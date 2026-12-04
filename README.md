@@ -48,6 +48,10 @@ python scripts/run_demo.py --build-dir build
 
 The demo prints the path to its self-contained HTML report. It runs two devices, applies sensor faults and a temporary network outage, checks recovery, and preserves each process's logs and configuration. Each run uses a fresh output directory.
 
+Download and open the [example HTML report](reports/examples/diagnostics.html) locally. Its [capture files and results](reports/examples) are included for reproducibility.
+
+![Diagnostic report with five sensor graphs and device states](docs/diagnostic-report.png)
+
 To run the processes manually, start the monitor, then launch devices in separate terminals.
 
 ```sh

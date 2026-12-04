@@ -1,0 +1,42 @@
+[
+  {
+    "kind": "sensor",
+    "sensor": "temperature_c",
+    "start_sample": 5,
+    "end_sample": 9,
+    "value": 64.0
+  },
+  {
+    "kind": "sensor",
+    "sensor": "temperature_c",
+    "start_sample": 9,
+    "end_sample": 14,
+    "value": 75.0
+  },
+  {
+    "kind": "sensor",
+    "sensor": "voltage_v",
+    "start_sample": 10,
+    "end_sample": 14,
+    "value": 4.7
+  },
+  {
+    "kind": "sensor",
+    "sensor": "current_a",
+    "start_sample": 18,
+    "end_sample": 21,
+    "value": 1.45
+  },
+  {
+    "kind": "sensor",
+    "sensor": "memory_percent",
+    "start_sample": 24,
+    "end_sample": 27,
+    "value": null
+  },
+  {
+    "kind": "disconnect",
+    "start_sample": 32,
+    "duration_ms": 600
+  }
+]

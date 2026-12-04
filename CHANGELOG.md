@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Milestone 4 — Automated tests and reports
+
+- Added a shared Python process harness, deadline-based readiness checks, log collection, and Pytest result metadata.
+- Verified 24 integration scenarios covering sensors, multiple devices, liveness, malformed peers, reconnection, and report data.
+- Added a self-contained Plotly report, a verified two-device demo, actual example captures, and a rendered documentation screenshot.
+- Corrected the report test to inspect script element attributes rather than matching URLs inside the embedded Plotly runtime.
+
 ### Milestone 3 — Fault detection and recovery
 
 - Added configurable high/low fault rules, per-sensor severity, hysteresis, and consecutive healthy recovery.

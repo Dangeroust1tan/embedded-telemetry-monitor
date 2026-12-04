@@ -117,6 +117,7 @@ class Run(Processes):
         )
         self.port = ready["port"]
         self.metadata["server_config"] = dict(self.server_config)
+        self.metadata["bound_port"] = self.port
         self.write_metadata()
         return child
 
@@ -127,10 +128,11 @@ class Run(Processes):
         config = json.loads(json.dumps(self.device_config))
         config.update(overrides)
         config["device_id"] = overrides.get("device_id", name)
+        config["network"]["enabled"] = True
+        config["network"]["port"] = self.port
         config_path = self.directory / (name + "-config.json")
         config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
-        args = [str(self.build_dir / "device_simulator"), "--config", str(config_path),
-                "--port", str(self.port)]
+        args = [str(self.build_dir / "device_simulator"), "--config", str(config_path)]
         if samples is not None:
             args += ["--samples", str(samples)]
         if schedule is not None:

@@ -1,0 +1,240 @@
+{
+  "started_at": "2026-12-04T18:24:51.335Z",
+  "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "devices": {
+    "demo-faulty": {
+      "config": {
+        "device_id": "demo-faulty",
+        "sample_interval_ms": 50,
+        "seed": 42,
+        "network": {
+          "enabled": true,
+          "host": "127.0.0.1",
+          "port": 41483,
+          "heartbeat_interval_ms": 250,
+          "connect_timeout_ms": 500,
+          "reconnect_min_ms": 50,
+          "reconnect_max_ms": 1000
+        },
+        "sensors": {
+          "temperature_c": {
+            "minimum": 30.0,
+            "nominal": 44.0,
+            "maximum": 75.0,
+            "jitter": 0.5
+          },
+          "voltage_v": {
+            "minimum": 4.75,
+            "nominal": 5.0,
+            "maximum": 5.25,
+            "jitter": 0.015
+          },
+          "current_a": {
+            "minimum": 0.2,
+            "nominal": 0.65,
+            "maximum": 1.5,
+            "jitter": 0.03
+          },
+          "cpu_percent": {
+            "minimum": 0.0,
+            "nominal": 35.0,
+            "maximum": 100.0,
+            "jitter": 8.0
+          },
+          "memory_percent": {
+            "minimum": 0.0,
+            "nominal": 48.0,
+            "maximum": 100.0,
+            "jitter": 1.0
+          }
+        },
+        "faults": {
+          "enabled": true,
+          "recovery_samples": 3,
+          "rules": [
+            {
+              "sensor": "temperature_c",
+              "direction": "high",
+              "warning": 60,
+              "critical": 70,
+              "hysteresis": 3
+            },
+            {
+              "sensor": "voltage_v",
+              "direction": "low",
+              "warning": 4.9,
+              "critical": 4.8,
+              "hysteresis": 0.04
+            },
+            {
+              "sensor": "current_a",
+              "direction": "high",
+              "warning": 1.1,
+              "critical": 1.3,
+              "hysteresis": 0.05
+            },
+            {
+              "sensor": "cpu_percent",
+              "direction": "high",
+              "warning": 85,
+              "critical": 95,
+              "hysteresis": 5
+            },
+            {
+              "sensor": "memory_percent",
+              "direction": "high",
+              "warning": 85,
+              "critical": 95,
+              "hysteresis": 5
+            }
+          ]
+        }
+      },
+      "schedule": [
+        {
+          "kind": "sensor",
+          "sensor": "temperature_c",
+          "start_sample": 5,
+          "end_sample": 9,
+          "value": 64.0
+        },
+        {
+          "kind": "sensor",
+          "sensor": "temperature_c",
+          "start_sample": 9,
+          "end_sample": 14,
+          "value": 75.0
+        },
+        {
+          "kind": "sensor",
+          "sensor": "voltage_v",
+          "start_sample": 10,
+          "end_sample": 14,
+          "value": 4.7
+        },
+        {
+          "kind": "sensor",
+          "sensor": "current_a",
+          "start_sample": 18,
+          "end_sample": 21,
+          "value": 1.45
+        },
+        {
+          "kind": "sensor",
+          "sensor": "memory_percent",
+          "start_sample": 24,
+          "end_sample": 27,
+          "value": null
+        },
+        {
+          "kind": "disconnect",
+          "start_sample": 32,
+          "duration_ms": 600
+        }
+      ],
+      "samples": 65
+    },
+    "demo-healthy": {
+      "config": {
+        "device_id": "demo-healthy",
+        "sample_interval_ms": 50,
+        "seed": 43,
+        "network": {
+          "enabled": true,
+          "host": "127.0.0.1",
+          "port": 41483,
+          "heartbeat_interval_ms": 250,
+          "connect_timeout_ms": 500,
+          "reconnect_min_ms": 50,
+          "reconnect_max_ms": 1000
+        },
+        "sensors": {
+          "temperature_c": {
+            "minimum": 30.0,
+            "nominal": 44.0,
+            "maximum": 75.0,
+            "jitter": 0.5
+          },
+          "voltage_v": {
+            "minimum": 4.75,
+            "nominal": 5.0,
+            "maximum": 5.25,
+            "jitter": 0.015
+          },
+          "current_a": {
+            "minimum": 0.2,
+            "nominal": 0.65,
+            "maximum": 1.5,
+            "jitter": 0.03
+          },
+          "cpu_percent": {
+            "minimum": 0.0,
+            "nominal": 35.0,
+            "maximum": 100.0,
+            "jitter": 8.0
+          },
+          "memory_percent": {
+            "minimum": 0.0,
+            "nominal": 48.0,
+            "maximum": 100.0,
+            "jitter": 1.0
+          }
+        },
+        "faults": {
+          "enabled": true,
+          "recovery_samples": 3,
+          "rules": [
+            {
+              "sensor": "temperature_c",
+              "direction": "high",
+              "warning": 60,
+              "critical": 70,
+              "hysteresis": 3
+            },
+            {
+              "sensor": "voltage_v",
+              "direction": "low",
+              "warning": 4.9,
+              "critical": 4.8,
+              "hysteresis": 0.04
+            },
+            {
+              "sensor": "current_a",
+              "direction": "high",
+              "warning": 1.1,
+              "critical": 1.3,
+              "hysteresis": 0.05
+            },
+            {
+              "sensor": "cpu_percent",
+              "direction": "high",
+              "warning": 85,
+              "critical": 95,
+              "hysteresis": 5
+            },
+            {
+              "sensor": "memory_percent",
+              "direction": "high",
+              "warning": 85,
+              "critical": 95,
+              "hysteresis": 5
+            }
+          ]
+        }
+      },
+      "schedule": [],
+      "samples": 65
+    }
+  },
+  "server_config": {
+    "bind_address": "127.0.0.1",
+    "port": 0,
+    "heartbeat_timeout_ms": 2000,
+    "max_clients": 128,
+    "max_devices": 256
+  },
+  "bound_port": 41483,
+  "finished_at": "2026-12-04T18:24:54.830Z",
+  "duration_seconds": 3.4958080229998814
+}
