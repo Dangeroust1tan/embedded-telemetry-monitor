@@ -48,6 +48,8 @@ Release review tightened UTC validation to reject invalid calendar dates and add
 
 Review also found that a log failure inside a monitor worker could stop the service with a successful main-thread exit. A shared atomic failure indicator now propagates that failure after all workers are joined. A regression test uses a real file-size limit to force the failed write and verifies exit status 1.
 
+An invalid UTF-8 frame exposed a diagnostic-path failure. The JSON parser's exception text contained the invalid byte, and strict JSON serialization of that error failed. The monitor now replaces invalid UTF-8 when serializing diagnostics, so the offending connection is rejected while the service continues. A regression scenario verifies a healthy device can stream afterward.
+
 ## CI action versions
 
 The workflow uses the major versions documented by the upstream action repositories at release preparation. Hosted execution remains pending publication. The upstream usage references are [checkout](https://github.com/actions/checkout), [setup-python](https://github.com/actions/setup-python), and [upload-artifact](https://github.com/actions/upload-artifact).

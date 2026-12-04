@@ -62,7 +62,8 @@ class Output {
     void record(Json message) {
         std::lock_guard lock(mutex_);
         message["received_at"] = common::utc_timestamp();
-        std::cout << message.dump() << '\n' << std::flush;
+        std::cout << message.dump(-1, ' ', false, Json::error_handler_t::replace) << '\n'
+                  << std::flush;
         if (!std::cout) {
             failed_ = true;
             throw std::runtime_error("monitor log write failed");

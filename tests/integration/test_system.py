@@ -244,3 +244,15 @@ def test_monitor_output_failure_returns_nonzero(run):
         send_frame(peer, hello())
         child.wait(timeout=5)
     assert child.returncode == 1
+
+
+def test_invalid_utf8_peer_does_not_stop_monitor(run):
+    server = run.monitor()
+    payload = b'{"type":"\xff"}'
+    with run.peer() as peer:
+        peer.sendall(struct.pack("!I", len(payload)) + payload)
+        wait_for(lambda: run.received("connection_error"), "invalid UTF-8 rejection")
+    assert server.poll() is None
+    child, _ = run.device("after-invalid-utf8", samples=5)
+    finish(run, child)
+    assert len(run.received("telemetry")) == 5

@@ -14,7 +14,7 @@ The first message is `hello` with `message_seq` equal to 1. Following messages i
 | telemetry | `sequence` starting at 1 per simulator process, and `readings` with temperature_c, voltage_v, current_a, cpu_percent, memory_percent. Readings are finite JSON numbers or null for unavailable data. Samples increase within a connection and may have gaps across network failures. |
 | heartbeat | Carries the latest sender state during gaps in telemetry. |
 | state_transition | `previous_state`, `event`, and `reason`. |
-| fault_event | `sensor`, `severity`, `previous_severity`, `action`, `reason`, `sequence`, and `detected_at`. Actions are activated, severity_changed, or cleared. |
+| fault_event | `sensor`, `severity`, `previous_severity`, `action`, `sequence`, and `detected_at`. The simulator also supplies `reason` metadata. Actions are activated, severity_changed, or cleared. |
 | goodbye | Indicates a graceful sender shutdown. |
 
 The server records `received_at` independently of the sender's capture timestamp. A missing complete, valid message for `heartbeat_timeout_ms` disconnects the session and records a heartbeat timeout. Telemetry and state messages also prove liveness. Transport-level disconnection, timeout, and protocol failure are separate server connectivity events. Device health states retain their device-reported meaning.
