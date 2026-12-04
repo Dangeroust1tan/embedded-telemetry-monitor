@@ -111,7 +111,7 @@ Config parse_config(std::istream& input) {
     } catch (const json::exception& error) {
         throw std::runtime_error(std::string("invalid JSON: ") + error.what());
     }
-    require_keys(root, {"device_id", "sample_interval_ms", "seed", "sensors", "network"}, "config");
+    require_keys(root, {"device_id", "sample_interval_ms", "seed", "sensors", "network", "faults"}, "config");
     const auto id = read_device_id(field(root, "device_id", ""));
     const auto interval = read_integer(field(root, "sample_interval_ms", ""),
                                        "sample_interval_ms", 1, 60000);
@@ -135,6 +135,9 @@ Config parse_config(std::istream& input) {
     };
     if (root.contains("network")) {
         result.network = networking::parse_client_config(root.at("network"));
+    }
+    if (root.contains("faults")) {
+        result.faults = parse_fault_config(root.at("faults"));
     }
     return result;
 }
