@@ -21,6 +21,7 @@ public:
 
     void publish(const telemetry::Json& record);
     void finish();
+    void disconnect_for(std::chrono::milliseconds duration);
 
 private:
     void run();
@@ -33,6 +34,7 @@ private:
     std::atomic<bool> stop_{false};
     std::atomic<bool> finishing_{false};
     std::atomic<std::uint64_t> dropped_{0};
+    std::atomic<std::int64_t> disconnected_until_{0};
     std::thread thread_;
 };
 

@@ -66,6 +66,11 @@ public:
         if (!std::cout) {
             throw std::runtime_error("monitor log write failed");
         }
+        if (message.value("type", "") == "state_transition") {
+            std::cerr << message.at("device_id").get<std::string>() << " state "
+                      << message.at("previous_state").get<std::string>() << " -> "
+                      << message.at("state").get<std::string>() << '\n';
+        }
     }
 
     void event(const std::string& id, const std::string& status, const std::string& reason) {

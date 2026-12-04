@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 
 #include "device/state_machine.hpp"
+#include "device/faults.hpp"
 #include "telemetry/sample.hpp"
 
 namespace telemetry {
@@ -21,6 +22,8 @@ public:
     void transition(device::State from, device::State to, device::Event event,
                     std::string_view reason, std::chrono::system_clock::time_point at);
     void telemetry(const Sample& sample, device::State state);
+    void fault(const Sample& sample, device::State state, const device::FaultChange& change);
+    void injection(const Sample& sample, device::State state, std::chrono::milliseconds duration);
 
 private:
     void write(const nlohmann::json& entry);

@@ -70,4 +70,25 @@ void JsonLog::telemetry(const Sample& sample, device::State state) {
     write(entry);
 }
 
+void JsonLog::fault(const Sample& sample, device::State state, const device::FaultChange& change) {
+    auto entry = record("fault_event", device_id_, state, sample.captured_at);
+    entry["sequence"] = sample.sequence;
+    entry["detected_at"] = common::utc_timestamp();
+    entry["sensor"] = sensor_name(change.sensor);
+    entry["severity"] = device::severity_name(change.severity);
+    entry["previous_severity"] = device::severity_name(change.previous);
+    entry["action"] = change.severity == device::Severity::none ? "cleared" :
+                      change.previous == device::Severity::none ? "activated" : "severity_changed";
+    entry["reason"] = change.severity == device::Severity::none ? "conditions_cleared" : change.reason;
+    write(entry);
+}
+
+void JsonLog::injection(const Sample& sample, device::State state, std::chrono::milliseconds duration) {
+    auto entry = record("injection", device_id_, state, sample.captured_at);
+    entry["sequence"] = sample.sequence;
+    entry["kind"] = "disconnect";
+    entry["duration_ms"] = duration.count();
+    write(entry);
+}
+
 }  // namespace telemetry

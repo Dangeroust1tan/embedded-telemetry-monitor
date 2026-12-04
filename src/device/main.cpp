@@ -15,6 +15,7 @@
 #include "device/config.hpp"
 #include "device/sampling_worker.hpp"
 #include "device/state_machine.hpp"
+#include "device/fault_schedule.hpp"
 #include "telemetry/json_log.hpp"
 #include "telemetry/protocol.hpp"
 #ifdef TELEMETRY_POSIX
@@ -31,6 +32,7 @@ struct Options {
     std::optional<std::string> id;
     std::optional<std::string> host;
     std::optional<std::uint16_t> port;
+    std::optional<std::filesystem::path> fault_schedule;
     bool help = false;
 };
 
@@ -50,7 +52,7 @@ Options parse_options(int argc, char* argv[]) {
             continue;
         }
         if (option != "--config" && option != "--samples" && option != "--device-id" &&
-            option != "--host" && option != "--port") {
+            option != "--host" && option != "--port" && option != "--fault-schedule") {
             throw std::runtime_error("unknown option " + std::string(option));
         }
         if (++i == argc) {
@@ -62,6 +64,8 @@ Options parse_options(int argc, char* argv[]) {
             options.id = argv[i];
         } else if (option == "--host") {
             options.host = argv[i];
+        } else if (option == "--fault-schedule") {
+            options.fault_schedule = argv[i];
         } else {
             const std::string_view value(argv[i]);
             std::uint64_t limit = 0;
@@ -83,7 +87,8 @@ Options parse_options(int argc, char* argv[]) {
     return options;
 }
 
-void run(const device::Config& config, std::optional<std::uint64_t> sample_limit) {
+void run(const device::Config& config, std::optional<std::uint64_t> sample_limit,
+         const device::FaultSchedule& schedule) {
     if (std::signal(SIGINT, request_shutdown) == SIG_ERR ||
         std::signal(SIGTERM, request_shutdown) == SIG_ERR) {
         throw std::runtime_error("could not install shutdown signal handlers");
@@ -101,6 +106,7 @@ void run(const device::Config& config, std::optional<std::uint64_t> sample_limit
     telemetry::JsonLog log(std::cout, config.device_id);
 #endif
     device::StateMachine machine;
+    device::FaultDetector detector(config.faults);
     log.started();
 
     telemetry::BoundedQueue<telemetry::Sample> samples(32);
@@ -111,14 +117,42 @@ void run(const device::Config& config, std::optional<std::uint64_t> sample_limit
             worker.request_stop();
             interrupted = true;
         }
-        const auto sample = samples.pop_for(25ms);
+        auto sample = samples.pop_for(25ms);
         if (!sample) {
             continue;
         }
+        const auto disconnect = schedule.apply(*sample);
+        if (disconnect.count() > 0) {
+            if (!config.network.enabled) {
+                throw std::runtime_error("disconnect injection requires networking to be enabled");
+            }
+            log.injection(*sample, machine.state(), disconnect);
+#ifdef TELEMETRY_POSIX
+            client.disconnect_for(disconnect);
+#endif
+        }
+        const auto faults = detector.evaluate(sample->readings);
         const auto previous = machine.state();
-        if (machine.apply(device::Event::valid_sample)) {
-            log.transition(previous, machine.state(), device::Event::valid_sample,
-                           "first_sample", sample->captured_at);
+        detector.update_state(machine, faults.severity);
+        if (previous != machine.state()) {
+            device::Event event = device::Event::valid_sample;
+            switch (machine.state()) {
+                case device::State::warning: event = device::Event::warning_detected; break;
+                case device::State::fault: event = device::Event::critical_detected; break;
+                case device::State::recovering: event = device::Event::conditions_cleared; break;
+                case device::State::normal:
+                    if (previous != device::State::initializing) {
+                        event = device::Event::recovery_confirmed;
+                    }
+                    break;
+                default: break;
+            }
+            log.transition(previous, machine.state(), event,
+                           previous == device::State::initializing && machine.state() == device::State::normal ?
+                               "first_sample" : device::event_name(event), sample->captured_at);
+        }
+        for (const auto& change : faults.changes) {
+            log.fault(*sample, machine.state(), change);
         }
         log.telemetry(*sample, machine.state());
     }
@@ -141,6 +175,7 @@ int main(int argc, char* argv[]) {
         if (options.help) {
             std::cout << "Usage: device_simulator [--config PATH] [--samples N]\n"
                          "       [--device-id ID] [--host IPv4] [--port PORT]\n"
+                         "       [--fault-schedule PATH]\n"
                          "Default config: config/device.json. Runs until interrupted if N is omitted.\n";
             return EXIT_SUCCESS;
         }
@@ -159,7 +194,9 @@ int main(int argc, char* argv[]) {
             config.network.port = *options.port;
             config.network.enabled = true;
         }
-        run(config, options.sample_limit);
+        const auto schedule = options.fault_schedule ? device::FaultSchedule::load(*options.fault_schedule) :
+                                                       device::FaultSchedule{};
+        run(config, options.sample_limit, schedule);
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {
         std::cerr << "device_simulator: " << error.what() << '\n';

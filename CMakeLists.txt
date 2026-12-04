@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(EmbeddedTelemetryMonitor VERSION 0.2.0 LANGUAGES CXX)
+project(EmbeddedTelemetryMonitor VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -35,6 +35,7 @@ add_library(device_core STATIC
     src/common/client_config.cpp
     src/device/config.cpp
     src/device/faults.cpp
+    src/device/fault_schedule.cpp
     src/device/sampling_worker.cpp
     src/device/sensors.cpp
     src/device/state_machine.cpp
@@ -76,6 +77,7 @@ if(BUILD_TESTING)
         tests/unit/bounded_queue_test.cpp
         tests/unit/config_test.cpp
         tests/unit/faults_test.cpp
+        tests/unit/fault_schedule_test.cpp
         tests/unit/sensors_test.cpp
         tests/unit/sampling_worker_test.cpp
         tests/unit/state_machine_test.cpp
