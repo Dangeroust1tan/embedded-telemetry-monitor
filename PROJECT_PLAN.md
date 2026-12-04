@@ -8,7 +8,7 @@ The original schedule used 15 project days in five three-day milestones. The rev
 | M2 | Nov 19–21, 2026 | v0.2.0 | Completed Dec 4, 2026. |
 | M3 | Nov 22–24, 2026 | v0.3.0 | Completed Dec 4, 2026. |
 | M4 | Nov 25–27, 2026 | v0.4.0 | Completed Dec 4, 2026. |
-| M5 | Nov 28–30, 2026 | v1.0.0 | Pending |
+| M5 | Nov 28–30, 2026 | v1.0.0 | Local implementation and verification completed Dec 4, 2026. |
 
 | Milestone | Days | Estimated complexity | Status |
 | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ The original schedule used 15 project days in five three-day milestones. The rev
 | 2. TCP networking | 4–6 | High | Complete |
 | 3. Fault detection and recovery | 7–9 | High | Complete |
 | 4. Automated scenarios and reporting | 10–12 | Medium | Complete |
-| 5. CI, robustness, and portfolio release | 13–15 | Medium | Planned |
+| 5. CI, robustness, and portfolio release | 13–15 | Medium | Complete locally |
 
 ## Milestone 1 — Foundation and device simulation
 
@@ -81,10 +81,12 @@ Verified all 46 CTest entries, including 24 Pytest scenarios. The demo's three a
 | Day | Tasks |
 | --- | --- |
 | 13 | Add GitHub Actions and CMake options for ASan/UBSan and a separate TSan job where supported. Exercise repeated shutdowns, invalid inputs, and resource limits. Resolve actionable runtime findings. |
-| 14 | Run build, tests, and demo in a clean checkout. Review architecture and protocol docs, finish README commands, and generate an example report from a verified run. Confirm the license with the owner. |
-| 15 | Verify the hosted CI results and artifacts, record actual test outcomes, and review the repository for public sharing. Base portfolio claims on demonstrated behavior. |
+| 14 | Run build, tests, and demo in a clean checkout. Review architecture and protocol docs, finish README commands, and generate an example report from a verified run. Include a project license. |
+| 15 | Run the CI-equivalent checks locally, measure benchmarks, record actual outcomes, and review the repository for public sharing. Hosted execution follows authorized publication. Base portfolio claims on demonstrated behavior. |
 
-Accept when a clean checkout builds and demos using the README, unit and integration tests pass locally and in hosted CI, sanitizer runs have no known findings, and the docs and example report are ready to share.
+Accept when a clean checkout builds and demos using the README, unit and integration tests pass, supported sanitizer runs have no known findings, benchmarks execute, and the docs and example report are ready to share. The December 4 instructions authorize local release preparation. Hosted CI execution is recorded separately after publication.
+
+Completed local verification with 50 of 50 CTest entries passing under Release, TSan, and fresh-clone ASan/UBSan. The suites contain 46 C++ cases, three executable acceptance checks, and a Pytest collection of 31 scenarios. Instrumented demos, example regeneration, and an aggregate report succeeded. All five benchmark cases, through 50 devices, passed. The raw measurements, test outcomes, limitations, and publishing commands are in `docs/verification.md` and `docs/benchmark_results.md`. Hosted CI remains pending publication under the owner's instruction.
 
 ## Engineering risks
 

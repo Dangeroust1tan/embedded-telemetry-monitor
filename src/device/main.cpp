@@ -12,10 +12,11 @@
 #include <string_view>
 #include <system_error>
 
+#include "common/settings.hpp"
 #include "device/config.hpp"
+#include "device/fault_schedule.hpp"
 #include "device/sampling_worker.hpp"
 #include "device/state_machine.hpp"
-#include "device/fault_schedule.hpp"
 #include "telemetry/json_log.hpp"
 #include "telemetry/protocol.hpp"
 #ifdef TELEMETRY_POSIX
@@ -39,9 +40,7 @@ struct Options {
 std::atomic<bool> stop_requested{false};
 static_assert(std::atomic<bool>::is_always_lock_free, "signal handler needs a lock-free flag");
 
-void request_shutdown(int) {
-    stop_requested.store(true, std::memory_order_relaxed);
-}
+void request_shutdown(int) { stop_requested.store(true, std::memory_order_relaxed); }
 
 Options parse_options(int argc, char* argv[]) {
     Options options;
@@ -96,9 +95,8 @@ void run(const device::Config& config, std::optional<std::uint64_t> sample_limit
 
 #ifdef TELEMETRY_POSIX
     networking::Client client(config.network, config.device_id);
-    telemetry::JsonLog log(std::cout, config.device_id, [&client](const auto& entry) {
-        client.publish(entry);
-    });
+    telemetry::JsonLog log(std::cout, config.device_id,
+                           [&client](const auto& entry) { client.publish(entry); });
 #else
     if (config.network.enabled) {
         throw std::runtime_error("network streaming requires a POSIX build");
@@ -137,19 +135,29 @@ void run(const device::Config& config, std::optional<std::uint64_t> sample_limit
         if (previous != machine.state()) {
             device::Event event = device::Event::valid_sample;
             switch (machine.state()) {
-                case device::State::warning: event = device::Event::warning_detected; break;
-                case device::State::fault: event = device::Event::critical_detected; break;
-                case device::State::recovering: event = device::Event::conditions_cleared; break;
+                case device::State::warning:
+                    event = device::Event::warning_detected;
+                    break;
+                case device::State::fault:
+                    event = device::Event::critical_detected;
+                    break;
+                case device::State::recovering:
+                    event = device::Event::conditions_cleared;
+                    break;
                 case device::State::normal:
                     if (previous != device::State::initializing) {
                         event = device::Event::recovery_confirmed;
                     }
                     break;
-                default: break;
+                default:
+                    break;
             }
-            log.transition(previous, machine.state(), event,
-                           previous == device::State::initializing && machine.state() == device::State::normal ?
-                               "first_sample" : device::event_name(event), sample->captured_at);
+            log.transition(
+                previous, machine.state(), event,
+                previous == device::State::initializing && machine.state() == device::State::normal
+                    ? "first_sample"
+                    : device::event_name(event),
+                sample->captured_at);
         }
         for (const auto& change : faults.changes) {
             log.fault(*sample, machine.state(), change);
@@ -173,10 +181,11 @@ int main(int argc, char* argv[]) {
     try {
         const auto options = parse_options(argc, argv);
         if (options.help) {
-            std::cout << "Usage: device_simulator [--config PATH] [--samples N]\n"
-                         "       [--device-id ID] [--host IPv4] [--port PORT]\n"
-                         "       [--fault-schedule PATH]\n"
-                         "Default config: config/device.json. Runs until interrupted if N is omitted.\n";
+            std::cout
+                << "Usage: device_simulator [--config PATH] [--samples N]\n"
+                   "       [--device-id ID] [--host IPv4] [--port PORT]\n"
+                   "       [--fault-schedule PATH]\n"
+                   "Default config: config/device.json. Runs until interrupted if N is omitted.\n";
             return EXIT_SUCCESS;
         }
         auto config = device::load_config(options.config_path);
@@ -187,6 +196,7 @@ int main(int argc, char* argv[]) {
             config.device_id = *options.id;
         }
         if (options.host) {
+            common::require_ipv4(*options.host);
             config.network.host = *options.host;
             config.network.enabled = true;
         }
@@ -194,8 +204,9 @@ int main(int argc, char* argv[]) {
             config.network.port = *options.port;
             config.network.enabled = true;
         }
-        const auto schedule = options.fault_schedule ? device::FaultSchedule::load(*options.fault_schedule) :
-                                                       device::FaultSchedule{};
+        const auto schedule = options.fault_schedule
+                                  ? device::FaultSchedule::load(*options.fault_schedule)
+                                  : device::FaultSchedule{};
         run(config, options.sample_limit, schedule);
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {

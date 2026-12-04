@@ -1,0 +1,161 @@
+{
+  "exit_status": 0,
+  "duration_seconds": 27.715183180999702,
+  "tests": [
+    {
+      "name": "tests/integration/test_report.py::test_report_contains_the_recorded_samples_and_events",
+      "status": "passed",
+      "duration_seconds": 5.886667994001073
+    },
+    {
+      "name": "tests/integration/test_report.py::test_report_rejects_corrupted_log_input",
+      "status": "passed",
+      "duration_seconds": 0.026902157999757037
+    },
+    {
+      "name": "tests/integration/test_system.py::test_single_device_and_deterministic_samples",
+      "status": "passed",
+      "duration_seconds": 1.2886843910000607
+    },
+    {
+      "name": "tests/integration/test_system.py::test_concurrent_devices",
+      "status": "passed",
+      "duration_seconds": 1.8827283010004976
+    },
+    {
+      "name": "tests/integration/test_system.py::test_sensor_fault_and_recovery[temperature_c-64-warning-WARNING]",
+      "status": "passed",
+      "duration_seconds": 0.9441736609996951
+    },
+    {
+      "name": "tests/integration/test_system.py::test_sensor_fault_and_recovery[temperature_c-75-critical-FAULT]",
+      "status": "passed",
+      "duration_seconds": 0.8435176229995704
+    },
+    {
+      "name": "tests/integration/test_system.py::test_sensor_fault_and_recovery[voltage_v-4.7-critical-FAULT]",
+      "status": "passed",
+      "duration_seconds": 0.8972089499993672
+    },
+    {
+      "name": "tests/integration/test_system.py::test_sensor_fault_and_recovery[current_a-1.45-critical-FAULT]",
+      "status": "passed",
+      "duration_seconds": 0.973280645000159
+    },
+    {
+      "name": "tests/integration/test_system.py::test_sensor_fault_and_recovery[memory_percent-None-critical-FAULT]",
+      "status": "passed",
+      "duration_seconds": 0.9193536359998689
+    },
+    {
+      "name": "tests/integration/test_system.py::test_sensor_fault_and_recovery[cpu_percent-101-critical-FAULT]",
+      "status": "passed",
+      "duration_seconds": 0.8331798710005387
+    },
+    {
+      "name": "tests/integration/test_system.py::test_simultaneous_faults",
+      "status": "passed",
+      "duration_seconds": 0.975126371999977
+    },
+    {
+      "name": "tests/integration/test_system.py::test_heartbeat_keeps_slow_sampling_device_connected",
+      "status": "passed",
+      "duration_seconds": 1.3909890810009529
+    },
+    {
+      "name": "tests/integration/test_system.py::test_missing_heartbeat",
+      "status": "passed",
+      "duration_seconds": 0.4198399939996307
+    },
+    {
+      "name": "tests/integration/test_system.py::test_termination_and_device_restart",
+      "status": "passed",
+      "duration_seconds": 1.0037285620001057
+    },
+    {
+      "name": "tests/integration/test_system.py::test_temporary_network_disconnect",
+      "status": "passed",
+      "duration_seconds": 1.4007128100001864
+    },
+    {
+      "name": "tests/integration/test_system.py::test_server_restart",
+      "status": "passed",
+      "duration_seconds": 1.075263085998813
+    },
+    {
+      "name": "tests/integration/test_system.py::test_invalid_protocol_disconnects_only_the_offending_peer[version]",
+      "status": "passed",
+      "duration_seconds": 0.7370982689990342
+    },
+    {
+      "name": "tests/integration/test_system.py::test_invalid_protocol_disconnects_only_the_offending_peer[sequence]",
+      "status": "passed",
+      "duration_seconds": 0.6205189360007353
+    },
+    {
+      "name": "tests/integration/test_system.py::test_invalid_protocol_disconnects_only_the_offending_peer[identity]",
+      "status": "passed",
+      "duration_seconds": 0.6274786330004645
+    },
+    {
+      "name": "tests/integration/test_system.py::test_invalid_protocol_disconnects_only_the_offending_peer[type]",
+      "status": "passed",
+      "duration_seconds": 0.641492417000336
+    },
+    {
+      "name": "tests/integration/test_system.py::test_malformed_frames[\\x00\\x00\\x00\\x00]",
+      "status": "passed",
+      "duration_seconds": 0.24189636800019798
+    },
+    {
+      "name": "tests/integration/test_system.py::test_malformed_frames[\\x00\\x01\\x00\\x01]",
+      "status": "passed",
+      "duration_seconds": 0.2049112190006781
+    },
+    {
+      "name": "tests/integration/test_system.py::test_malformed_frames[\\x00\\x00\\x00\\x02{}]",
+      "status": "passed",
+      "duration_seconds": 0.228270187999442
+    },
+    {
+      "name": "tests/integration/test_system.py::test_duplicate_active_device_id",
+      "status": "passed",
+      "duration_seconds": 0.3018184900010965
+    },
+    {
+      "name": "tests/integration/test_system.py::test_connection_limit",
+      "status": "passed",
+      "duration_seconds": 0.252525457000047
+    },
+    {
+      "name": "tests/integration/test_system.py::test_registry_capacity_is_bounded",
+      "status": "passed",
+      "duration_seconds": 0.7384031980000145
+    },
+    {
+      "name": "tests/integration/test_system.py::test_duplicate_keys_and_deep_json[{\"type\":\"hello\",\"type\":\"heartbeat\"}]",
+      "status": "passed",
+      "duration_seconds": 0.22300669899959757
+    },
+    {
+      "name": "tests/integration/test_system.py::test_duplicate_keys_and_deep_json[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+      "status": "passed",
+      "duration_seconds": 0.21987320400057797
+    },
+    {
+      "name": "tests/integration/test_system.py::test_partial_body_has_an_overall_deadline",
+      "status": "passed",
+      "duration_seconds": 0.3485180309999123
+    },
+    {
+      "name": "tests/integration/test_system.py::test_monitor_output_failure_returns_nonzero",
+      "status": "passed",
+      "duration_seconds": 0.37273000000004686
+    },
+    {
+      "name": "tests/integration/test_system.py::test_invalid_utf8_peer_does_not_stop_monitor",
+      "status": "passed",
+      "duration_seconds": 0.5453784689998429
+    }
+  ]
+}

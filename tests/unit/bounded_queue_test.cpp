@@ -1,9 +1,9 @@
-#include <chrono>
-#include <future>
+#include "telemetry/bounded_queue.hpp"
 
 #include <gtest/gtest.h>
 
-#include "telemetry/bounded_queue.hpp"
+#include <chrono>
+#include <future>
 
 namespace {
 

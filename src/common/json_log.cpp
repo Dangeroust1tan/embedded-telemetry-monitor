@@ -1,14 +1,14 @@
 #include "telemetry/json_log.hpp"
-#include "common/time.hpp"
 
 #include <ctime>
 #include <iomanip>
 #include <locale>
+#include <nlohmann/json.hpp>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
 
-#include <nlohmann/json.hpp>
+#include "common/time.hpp"
 
 namespace telemetry {
 namespace {
@@ -18,7 +18,9 @@ using std::chrono::system_clock;
 
 json record(std::string_view type, const std::string& id, device::State state,
             system_clock::time_point at) {
-    return {{"type", type}, {"device_id", id}, {"state", device::state_name(state)},
+    return {{"type", type},
+            {"device_id", id},
+            {"state", device::state_name(state)},
             {"timestamp", common::utc_timestamp(at)}};
 }
 
@@ -61,10 +63,8 @@ void JsonLog::telemetry(const Sample& sample, device::State state) {
     const auto& values = sample.readings;
     entry["sequence"] = sample.sequence;
     entry["readings"] = {
-        {"temperature_c", values.temperature_c},
-        {"voltage_v", values.voltage_v},
-        {"current_a", values.current_a},
-        {"cpu_percent", values.cpu_percent},
+        {"temperature_c", values.temperature_c},   {"voltage_v", values.voltage_v},
+        {"current_a", values.current_a},           {"cpu_percent", values.cpu_percent},
         {"memory_percent", values.memory_percent},
     };
     write(entry);
@@ -77,13 +77,16 @@ void JsonLog::fault(const Sample& sample, device::State state, const device::Fau
     entry["sensor"] = sensor_name(change.sensor);
     entry["severity"] = device::severity_name(change.severity);
     entry["previous_severity"] = device::severity_name(change.previous);
-    entry["action"] = change.severity == device::Severity::none ? "cleared" :
-                      change.previous == device::Severity::none ? "activated" : "severity_changed";
-    entry["reason"] = change.severity == device::Severity::none ? "conditions_cleared" : change.reason;
+    entry["action"] = change.severity == device::Severity::none   ? "cleared"
+                      : change.previous == device::Severity::none ? "activated"
+                                                                  : "severity_changed";
+    entry["reason"] =
+        change.severity == device::Severity::none ? "conditions_cleared" : change.reason;
     write(entry);
 }
 
-void JsonLog::injection(const Sample& sample, device::State state, std::chrono::milliseconds duration) {
+void JsonLog::injection(const Sample& sample, device::State state,
+                        std::chrono::milliseconds duration) {
     auto entry = record("injection", device_id_, state, sample.captured_at);
     entry["sequence"] = sample.sequence;
     entry["kind"] = "disconnect";

@@ -9,11 +9,11 @@
 namespace device {
 
 class SensorSimulator final : public SensorSource {
-public:
+   public:
     explicit SensorSimulator(const Config& config);
     telemetry::Readings sample() override;
 
-private:
+   private:
     double step(const SensorModel& model, double previous, double target, double response);
 
     SensorModels models_;

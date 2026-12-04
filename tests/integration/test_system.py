@@ -1,4 +1,7 @@
 import struct
+import json
+import resource
+import sys
 
 import pytest
 
@@ -190,3 +193,67 @@ def test_connection_limit(run):
         wait_for(lambda: run.received("hello"), "first connection")
         with run.peer():
             wait_for(lambda: run.received("connection_rejected"), "connection capacity rejection")
+
+
+def test_registry_capacity_is_bounded(run):
+    run.monitor(max_devices=1)
+    first, _ = run.device("registered", samples=5)
+    finish(run, first)
+    with run.peer() as peer:
+        send_frame(peer, hello("another-id"))
+        wait_for(lambda: any("registry capacity" in r["detail"] for r in run.received("connection_error")),
+                 "registry capacity rejection")
+
+
+@pytest.mark.parametrize("payload", [
+    b'{"type":"hello","type":"heartbeat"}',
+    b"[" * 30 + b"0" + b"]" * 30,
+])
+def test_duplicate_keys_and_deep_json(run, payload):
+    run.monitor()
+    with run.peer() as peer:
+        peer.sendall(struct.pack("!I", len(payload)) + payload)
+        wait_for(lambda: run.received("connection_error"), "bounded JSON parsing")
+
+
+def test_partial_body_has_an_overall_deadline(run):
+    run.monitor(heartbeat_timeout_ms=150)
+    with run.peer() as peer:
+        peer.sendall(struct.pack("!I", 100) + b"{")
+        wait_for(lambda: run.received("connection_error"), "partial body timeout")
+        assert run.received("connection_error")[0]["detail"] == "socket timeout"
+
+
+def test_monitor_output_failure_returns_nonzero(run):
+    config = run.directory / "limited-monitor-config.json"
+    config.write_text(json.dumps(run.server_config))
+    launcher = (
+        "import os,signal,sys; signal.signal(signal.SIGXFSZ,signal.SIG_IGN);"
+        "os.execv(sys.argv[1],sys.argv[1:])"
+    )
+    child, path = run.launch("limited-monitor", [
+        sys.executable, "-c", launcher, str(run.build_dir / "telemetry_monitor"),
+        "--config", str(config),
+    ])
+    ready = wait_for(lambda: next((r for r in records(path) if r["type"] == "server_ready"), None),
+                     "limited monitor readiness")
+    run.port = ready["port"]
+    limit = path.stat().st_size + 1
+    resource.prlimit(child.pid, resource.RLIMIT_FSIZE, (limit, limit))
+    with run.peer() as peer:
+        send_frame(peer, hello())
+        child.wait(timeout=5)
+    assert child.returncode == 1
+    path.rename(path.with_suffix(".truncated"))
+
+
+def test_invalid_utf8_peer_does_not_stop_monitor(run):
+    server = run.monitor()
+    payload = b'{"type":"\xff"}'
+    with run.peer() as peer:
+        peer.sendall(struct.pack("!I", len(payload)) + payload)
+        wait_for(lambda: run.received("connection_error"), "invalid UTF-8 rejection")
+    assert server.poll() is None
+    child, _ = run.device("after-invalid-utf8", samples=5)
+    finish(run, child)
+    assert len(run.received("telemetry")) == 5

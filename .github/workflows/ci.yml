@@ -1,0 +1,59 @@
+name: Linux verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, release, asan, tsan]
+    env:
+      ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+      TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build g++
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+      - name: Configure TSan shadow mapping
+        if: matrix.preset == 'tsan'
+        run: sudo sysctl vm.mmap_rnd_bits=28
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+      - name: Generate integration diagnostics
+        if: always()
+        run: |
+          if test -d build/${{ matrix.preset }}/integration-artifacts; then
+            .venv/bin/python scripts/generate_report.py build/${{ matrix.preset }}/integration-artifacts --output reports/integration-${{ matrix.preset }}.html
+          fi
+      - name: Run the demonstration
+        run: .venv/bin/python scripts/run_demo.py --build-dir build/${{ matrix.preset }} --output-dir reports/ci-demo
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: diagnostics-${{ matrix.preset }}
+          path: |
+            build/${{ matrix.preset }}/Testing/Temporary/
+            build/${{ matrix.preset }}/integration-artifacts/
+            reports/ci-demo/
+            reports/integration-*.html

@@ -56,7 +56,6 @@ def check_run(records, config, reason, count=None):
 def run_finite(executable, path, config, interval, count=5):
     config["sample_interval_ms"] = interval
     path.write_text(json.dumps(config), encoding="utf-8")
-    start = time.monotonic()
     result = subprocess.run(
         [executable, "--config", str(path), "--samples", str(count)],
         text=True,
@@ -64,10 +63,15 @@ def run_finite(executable, path, config, interval, count=5):
         check=True,
         timeout=5,
     )
-    elapsed = time.monotonic() - start
     assert result.stderr == "", result.stderr
     samples = check_run(records_from(result.stdout), config, "sample_limit", count)
-    return samples, elapsed
+    return samples
+
+
+def capture_span(samples):
+    first = datetime.fromisoformat(samples[0]["timestamp"].replace("Z", "+00:00"))
+    last = datetime.fromisoformat(samples[-1]["timestamp"].replace("Z", "+00:00"))
+    return (last - first).total_seconds()
 
 
 def check_signal(executable, path, config, signum):
@@ -102,14 +106,15 @@ def main(executable, example_config):
 
     with tempfile.TemporaryDirectory(prefix="device-smoke-") as directory:
         path = Path(directory) / "device.json"
-        fast, fast_elapsed = run_finite(executable, path, config, interval=10)
-        slow, slow_elapsed = run_finite(executable, path, config, interval=125)
-        assert slow_elapsed >= 0.47, f"Expected four 125 ms intervals, elapsed {slow_elapsed:.3f} s"
-        assert slow_elapsed - fast_elapsed >= 0.25, (fast_elapsed, slow_elapsed)
+        fast = run_finite(executable, path, config, interval=10)
+        slow = run_finite(executable, path, config, interval=125)
+        fast_span, slow_span = capture_span(fast), capture_span(slow)
+        assert slow_span >= 0.47, f"Expected four 125 ms intervals, captured span {slow_span:.3f} s"
+        assert slow_span - fast_span >= 0.25, (fast_span, slow_span)
         assert [row["readings"] for row in fast] == [row["readings"] for row in slow]
         assert all(row["readings"]["cpu_percent"] == 35.0 for row in fast)
         config["seed"] += 1
-        changed, _ = run_finite(executable, path, config, interval=10)
+        changed = run_finite(executable, path, config, interval=10)
         assert [row["readings"] for row in fast] != [row["readings"] for row in changed]
 
         if os.name == "posix":

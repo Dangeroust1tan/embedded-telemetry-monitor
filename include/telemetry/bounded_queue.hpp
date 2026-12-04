@@ -13,7 +13,7 @@ namespace telemetry {
 
 template <typename T>
 class BoundedQueue {
-public:
+   public:
     explicit BoundedQueue(std::size_t capacity) : capacity_(capacity) {
         if (capacity_ == 0) {
             throw std::invalid_argument("queue capacity must be positive");
@@ -70,7 +70,7 @@ public:
         return closed_ && items_.empty();
     }
 
-private:
+   private:
     const std::size_t capacity_;
     mutable std::mutex mutex_;
     std::condition_variable not_full_;

@@ -1,13 +1,13 @@
+#include "device/config.hpp"
+
+#include <gtest/gtest.h>
+
 #include <limits>
 #include <ostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-
-#include <gtest/gtest.h>
-
-#include "device/config.hpp"
 
 namespace {
 
@@ -55,9 +55,7 @@ struct InvalidField {
     std::string_view diagnostic;
 };
 
-void PrintTo(const InvalidField& field, std::ostream* output) {
-    *output << field.name;
-}
+void PrintTo(const InvalidField& field, std::ostream* output) { *output << field.name; }
 
 class InvalidConfigTest : public testing::TestWithParam<InvalidField> {};
 
@@ -76,20 +74,28 @@ TEST_P(InvalidConfigTest, ReportsInvalidField) {
     }
 }
 
-INSTANTIATE_TEST_SUITE_P(Validation, InvalidConfigTest, testing::Values(
-    InvalidField{"UnsafeId", R"("test-device")", R"("bad id")", "device_id"},
-    InvalidField{"EmptyId", R"("test-device")", R"("")", "device_id"},
-    InvalidField{"ZeroInterval", R"("sample_interval_ms": 37)", R"("sample_interval_ms": 0)", "sample_interval_ms"},
-    InvalidField{"LargeInterval", R"("sample_interval_ms": 37)", R"("sample_interval_ms": 60001)", "sample_interval_ms"},
-    InvalidField{"FractionalInterval", R"("sample_interval_ms": 37)", R"("sample_interval_ms": 1.5)", "sample_interval_ms"},
-    InvalidField{"SeedOverflow", "4294967295", "4294967296", "seed"},
-    InvalidField{"NegativeSeed", "4294967295", "-1", "seed"},
-    InvalidField{"NominalAboveMax", R"("nominal": 42)", R"("nominal": 100)", "sensors.temperature_c"},
-    InvalidField{"NegativeVoltage", R"("minimum": 4)", R"("minimum": -1)", "sensors.voltage_v"},
-    InvalidField{"CpuAbove100", R"("maximum": 100)", R"("maximum": 101)", "sensors.cpu_percent"},
-    InvalidField{"ExcessJitter", R"("jitter": 5)", R"("jitter": 101)", "sensors.cpu_percent.jitter"},
-    InvalidField{"UnknownField", R"("jitter": 5)", R"("jiter": 5)", "sensors.cpu_percent.jiter"},
-    InvalidField{"MissingField", R"(, "jitter": 5)", "", "sensors.cpu_percent.jitter"}
-));
+INSTANTIATE_TEST_SUITE_P(
+    Validation, InvalidConfigTest,
+    testing::Values(
+        InvalidField{"UnsafeId", R"("test-device")", R"("bad id")", "device_id"},
+        InvalidField{"EmptyId", R"("test-device")", R"("")", "device_id"},
+        InvalidField{"ZeroInterval", R"("sample_interval_ms": 37)", R"("sample_interval_ms": 0)",
+                     "sample_interval_ms"},
+        InvalidField{"LargeInterval", R"("sample_interval_ms": 37)",
+                     R"("sample_interval_ms": 60001)", "sample_interval_ms"},
+        InvalidField{"FractionalInterval", R"("sample_interval_ms": 37)",
+                     R"("sample_interval_ms": 1.5)", "sample_interval_ms"},
+        InvalidField{"SeedOverflow", "4294967295", "4294967296", "seed"},
+        InvalidField{"NegativeSeed", "4294967295", "-1", "seed"},
+        InvalidField{"NominalAboveMax", R"("nominal": 42)", R"("nominal": 100)",
+                     "sensors.temperature_c"},
+        InvalidField{"NegativeVoltage", R"("minimum": 4)", R"("minimum": -1)", "sensors.voltage_v"},
+        InvalidField{"CpuAbove100", R"("maximum": 100)", R"("maximum": 101)",
+                     "sensors.cpu_percent"},
+        InvalidField{"ExcessJitter", R"("jitter": 5)", R"("jitter": 101)",
+                     "sensors.cpu_percent.jitter"},
+        InvalidField{"UnknownField", R"("jitter": 5)", R"("jiter": 5)",
+                     "sensors.cpu_percent.jiter"},
+        InvalidField{"MissingField", R"(, "jitter": 5)", "", "sensors.cpu_percent.jitter"}));
 
 }  // namespace

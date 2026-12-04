@@ -1,17 +1,20 @@
-#include <limits>
-#include <gtest/gtest.h>
-#include <nlohmann/json.hpp>
-
 #include "device/faults.hpp"
+
+#include <gtest/gtest.h>
+
+#include <limits>
+#include <nlohmann/json.hpp>
 
 namespace {
 using namespace device;
 using telemetry::Sensor;
 
 FaultConfig config() {
-    return {true, 2, {{Sensor::temperature, Direction::high, 60, 70, 3},
-                      {Sensor::voltage, Direction::low, 4.9, 4.8, 0.04},
-                      {Sensor::current, Direction::high, 1.1, 1.3, 0.05}}};
+    return {true,
+            2,
+            {{Sensor::temperature, Direction::high, 60, 70, 3},
+             {Sensor::voltage, Direction::low, 4.9, 4.8, 0.04},
+             {Sensor::current, Direction::high, 1.1, 1.3, 0.05}}};
 }
 
 telemetry::Readings healthy() { return {40, 5, 0.6, 30, 50}; }

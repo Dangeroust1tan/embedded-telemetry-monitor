@@ -2,9 +2,9 @@
 
 #include <array>
 #include <cstddef>
+#include <nlohmann/json_fwd.hpp>
 #include <string>
 #include <vector>
-#include <nlohmann/json_fwd.hpp>
 
 #include "device/state_machine.hpp"
 #include "telemetry/sensor.hpp"
@@ -43,12 +43,12 @@ std::string_view severity_name(Severity severity);
 FaultConfig parse_fault_config(const nlohmann::json& value);
 
 class FaultDetector {
-public:
+   public:
     explicit FaultDetector(FaultConfig config);
     FaultResult evaluate(const telemetry::Readings& values);
     void update_state(StateMachine& machine, Severity severity);
 
-private:
+   private:
     FaultConfig config_;
     std::array<Severity, 5> active_{};
     std::array<std::string, 5> reasons_{};

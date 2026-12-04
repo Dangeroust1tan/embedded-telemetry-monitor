@@ -41,3 +41,19 @@ Tests launch the server on port zero and discover the OS-assigned port from its 
 The HTML report includes the Plotly runtime so it can be opened offline. Its embedded input data and plotted traces are compared to the actual monitor records by an integration test. Demo assertions and Pytest outcomes supply the pass/fail summary.
 
 The first report test searched the entire document for the text `src="http`. It matched an optional icon URL inside Plotly's embedded JavaScript, and Pytest spent excessive CPU formatting a diff of the multi-megabyte document. The test now checks actual script element attributes with an HTML parser and reads the dedicated JSON data block directly.
+
+The forced log-write failure intentionally leaves a truncated output record. Its capture is retained with a `.truncated` suffix. Aggregate reports read completed JSON Lines captures and include the negative scenario's actual Pytest outcome.
+
+## Input limits and diagnostics
+
+Release review tightened UTC validation to reject invalid calendar dates and added duplicate-key and JSON-depth rejection. These checks make the network input rules explicit and bound parser recursion. Invalid address settings now fail at startup rather than entering an endless reconnect loop.
+
+Review also found that a log failure inside a monitor worker could stop the service with a successful main-thread exit. A shared atomic failure indicator now propagates that failure after all workers are joined. A regression test uses a real file-size limit to force the failed write and verifies exit status 1.
+
+An invalid UTF-8 frame exposed a diagnostic-path failure. The JSON parser's exception text contained the invalid byte, and strict JSON serialization of that error failed. The monitor now replaces invalid UTF-8 when serializing diagnostics, so the offending connection is rejected while the service continues. A regression scenario verifies a healthy device can stream afterward.
+
+The ASan/UBSan run exposed a timing assumption in the original smoke test. It compared whole-process runtimes for two sampling configurations, which included variable sanitizer startup overhead. Cadence assertions now compare captured sample spans and preserve the check that changing the configured interval changes observed sampling behavior.
+
+## CI action versions
+
+The workflow uses the major versions documented by the upstream action repositories at release preparation. Hosted execution remains pending publication. The upstream usage references are [checkout](https://github.com/actions/checkout), [setup-python](https://github.com/actions/setup-python), and [upload-artifact](https://github.com/actions/upload-artifact).

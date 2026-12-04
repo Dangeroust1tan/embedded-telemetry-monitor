@@ -5,7 +5,7 @@
   "network": {
     "enabled": true,
     "host": "127.0.0.1",
-    "port": 41483,
+    "port": 45653,
     "heartbeat_interval_ms": 250,
     "connect_timeout_ms": 500,
     "reconnect_min_ms": 50,

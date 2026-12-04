@@ -1,20 +1,20 @@
 {
-  "duration_seconds": 3.507472405000044,
+  "duration_seconds": 3.9664663390003625,
   "tests": [
     {
       "name": "two device streams with valid telemetry",
       "status": "passed",
-      "duration_seconds": 0.006798989000344591
+      "duration_seconds": 0.004758792999382422
     },
     {
       "name": "fault activation and healthy recovery",
       "status": "passed",
-      "duration_seconds": 0.031806450999738445
+      "duration_seconds": 0.019315376000122342
     },
     {
       "name": "network disconnection and resumed telemetry",
       "status": "passed",
-      "duration_seconds": 0.019905569000002288
+      "duration_seconds": 0.015398680000544118
     }
   ]
 }

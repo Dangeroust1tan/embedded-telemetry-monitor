@@ -4,8 +4,8 @@
 #include <condition_variable>
 #include <cstdint>
 #include <exception>
-#include <mutex>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <thread>
 
@@ -16,7 +16,7 @@
 namespace device {
 
 class SamplingWorker {
-public:
+   public:
     SamplingWorker(const Config& config, std::optional<std::uint64_t> sample_limit,
                    telemetry::BoundedQueue<telemetry::Sample>& output);
     SamplingWorker(std::unique_ptr<SensorSource> sensors, std::chrono::milliseconds interval,
@@ -30,7 +30,7 @@ public:
     void request_stop();
     void finish();
 
-private:
+   private:
     void run();
 
     std::unique_ptr<SensorSource> sensors_;

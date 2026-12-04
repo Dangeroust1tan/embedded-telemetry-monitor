@@ -18,12 +18,14 @@ FaultSchedule FaultSchedule::parse(const nlohmann::json& input) {
     for (const auto& entry : input) {
         const auto kind = common::text(entry, "kind", 32);
         if (kind == "sensor") {
-            common::keys(entry, {"kind", "sensor", "start_sample", "end_sample", "value"}, "injection");
+            common::keys(entry, {"kind", "sensor", "start_sample", "end_sample", "value"},
+                         "injection");
             const auto sensor = telemetry::parse_sensor(common::text(entry, "sensor"));
             const auto start = common::integer(entry, "start_sample", 1, 1000000000);
             const auto end = common::integer(entry, "end_sample", 2, 1000000001);
-            const auto value = entry.at("value").is_null() ? std::numeric_limits<double>::quiet_NaN() :
-                                                            common::number(entry, "value");
+            const auto value = entry.at("value").is_null()
+                                   ? std::numeric_limits<double>::quiet_NaN()
+                                   : common::number(entry, "value");
             if (start >= end || (std::isfinite(value) && std::abs(value) > 1.0e6)) {
                 throw std::runtime_error("invalid sensor injection window or value");
             }
@@ -41,8 +43,8 @@ FaultSchedule FaultSchedule::parse(const nlohmann::json& input) {
                     throw std::runtime_error("duplicate disconnect sample");
                 }
             }
-            result.disconnects_.push_back({start,
-                std::chrono::milliseconds(common::integer(entry, "duration_ms", 10, 60000))});
+            result.disconnects_.push_back({start, std::chrono::milliseconds(common::integer(
+                                                      entry, "duration_ms", 10, 60000))});
         } else {
             throw std::runtime_error("unknown injection kind " + kind);
         }

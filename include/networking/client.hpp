@@ -13,7 +13,7 @@
 namespace networking {
 
 class Client {
-public:
+   public:
     Client(ClientConfig config, std::string device_id);
     ~Client();
     Client(const Client&) = delete;
@@ -23,7 +23,7 @@ public:
     void finish();
     void disconnect_for(std::chrono::milliseconds duration);
 
-private:
+   private:
     void run();
     bool pause(std::chrono::milliseconds delay);
 

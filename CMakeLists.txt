@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(EmbeddedTelemetryMonitor VERSION 0.4.0 LANGUAGES CXX)
+project(EmbeddedTelemetryMonitor VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,6 +12,23 @@ include(CTest)
 include(FetchContent)
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
+
+set(TELEMETRY_SANITIZER "none" CACHE STRING "Instrumentation: none, address, or thread")
+set_property(CACHE TELEMETRY_SANITIZER PROPERTY STRINGS none address thread)
+if(NOT TELEMETRY_SANITIZER STREQUAL "none")
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" OR NOT UNIX)
+        message(FATAL_ERROR "Sanitizer presets require GCC or Clang on Linux")
+    endif()
+    if(TELEMETRY_SANITIZER STREQUAL "address")
+        add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+        add_link_options(-fsanitize=address,undefined)
+    elseif(TELEMETRY_SANITIZER STREQUAL "thread")
+        add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
+        add_link_options(-fsanitize=thread)
+    else()
+        message(FATAL_ERROR "Unknown TELEMETRY_SANITIZER setting")
+    endif()
+endif()
 
 FetchContent_Declare(nlohmann_json
     URL https://codeload.github.com/nlohmann/json/tar.gz/refs/tags/v3.11.3
@@ -89,7 +106,7 @@ if(BUILD_TESTING)
     endif()
     enable_project_warnings(device_unit_tests)
     include(GoogleTest)
-    gtest_discover_tests(device_unit_tests PROPERTIES TIMEOUT 10)
+    gtest_discover_tests(device_unit_tests PROPERTIES TIMEOUT 20 DISCOVERY_MODE PRE_TEST)
     add_test(NAME SimulatorSmoke
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/simulator_smoke.py"
                 "$<TARGET_FILE:device_simulator>" "${CMAKE_CURRENT_SOURCE_DIR}/config/device.json")

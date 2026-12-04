@@ -1,62 +1,78 @@
 # Architecture
 
-## Milestone 1
+## Components and data flow
 
-```text
-config/device.json
-        |
-        v
-validated Config ---> SamplingWorker (background thread)
-                              |
-                       bounded FIFO<Sample>
-                              |
-                              v
-                      device_simulator (main thread)
-                          |               |
-                     StateMachine      JsonLog ---> stdout
+```mermaid
+flowchart TD
+    Config[Validated JSON configuration] --> Sensor[SensorSource owned by SamplingWorker]
+    Sensor --> Queue[32-sample bounded FIFO]
+    Queue --> Main[Main thread applies schedule and evaluates health]
+    Main --> State[StateMachine]
+    Main --> Diagnostics[JSON Lines diagnostic sink]
+    Diagnostics --> SenderQueue[64-record nonblocking FIFO]
+    SenderQueue --> Client[Network sender owns client socket]
+    Client --> Frames[Length-prefixed JSON over TCP]
+    Frames --> Workers[Bounded monitor connection workers]
+    Workers --> Registry[Mutex-protected latest-device registry]
+    Workers --> Output[Mutex-protected JSON Lines output]
+    Output --> Python[Pytest, demo, benchmark, and report tools]
 ```
 
 | Component | Responsibility |
 | --- | --- |
-| `device::Config` | Load and validate the device ID, cadence, seed, and per-sensor ranges at startup. |
-| `device::SensorSimulator` | Generate bounded readings using a seeded PRNG and a mean-reverting model. CPU load raises current and temperature and lowers voltage. The thermal response is slower than the electrical response. |
-| `device::SamplingWorker` | Own the sensor model, assign a sequence number and wall-clock capture time, and schedule samples with a steady clock. Start with an immediate sample and skip catch-up bursts after delays. |
-| `telemetry::BoundedQueue` | Buffer up to 32 samples per simulator. When the queue fills, the worker waits for space. Closing the queue wakes waiters and leaves accepted samples available to drain. |
-| `device::StateMachine` | Enforce the legal transitions. The main thread owns this instance and emits a transition record when it changes state. |
-| `telemetry::JsonLog` | Serialize lifecycle, state transition, and sample records to JSON Lines and flush each line. Surface write failures to the main thread. |
+| Config parser | Validate IDs, sensor models, cadence, network settings, and thresholds before starting threads. Optional network/fault sections preserve standalone legacy configurations. |
+| SensorSource | Interface returning one reading set. A source is exclusively owned by the sampling thread. |
+| SensorSimulator | Seeded, bounded, mean-reverting simulation. CPU variation affects current, voltage, and the slower thermal response. |
+| SamplingWorker | Stamp samples, increment sequences, pace with a steady clock, and deliver into a bounded queue. |
+| FaultSchedule | Apply sequence-window overrides to completed samples and trigger timed disconnections. |
+| FaultDetector | Maintain per-sensor severity with hysteresis and drive consecutive healthy recovery. |
+| StateMachine | Enforce the six-state transition table. |
+| JsonLog | Serialize lifecycle, telemetry, fault, injection, and state records. A sink copies network-eligible records into the sender queue. |
+| TCP client | Own the outgoing connection, construct versioned envelopes, send heartbeats, and reconnect with bounded delays. |
+| Monitor | Admit a bounded number of connection workers, validate framed messages, track latest device records, and record connectivity. |
+| Python harness | Own subprocesses, capture each stream to a file, observe readiness, apply scenarios, and collect results. |
+| Report generator | Read actual captures and embed charts, events, configuration, and results in an offline HTML file. |
 
-The worker uses a condition variable for its interval wait. A signal handler sets a lock-free flag, which the main thread checks between records and during 25 ms queue waits. On shutdown the main thread closes the queue, wakes the sampler, drains the accepted records, joins the worker, then emits the final `OFFLINE` transition. An internal exception is propagated to the main thread on join. Wall-clock adjustments can affect logged timestamps. Sequence numbers preserve sample order within each process run.
+## Threading and ownership
 
-The main thread writes to stdout synchronously. A blocked output sink can delay log delivery and shutdown.
+A simulator has a main thread, a sampling thread, and an optional network thread. The main thread owns device state, fault latches, schedule application, and local output. The sampling thread owns the source and PRNG. The network thread owns its socket and connection message counter. Shared mutable state crosses these boundaries through queues and atomic control fields.
 
-A sample contains a per-process sequence starting at 1, its UTC capture time, and the five readings. Its destination is currently the local diagnostic log. Each JSON line also contains `type`, `device_id`, `timestamp` and `state`. Telemetry records have `sequence` and `readings`. State transitions have `previous_state`, `event`, and `reason`. Lifecycle records identify the process start.
+The sampling queue has capacity 32 and blocks its producer when full. Closing wakes producers and consumers while preserving already accepted samples for draining. The network queue has capacity 64 and rejects new records when full. This bounds memory and avoids coupling an unavailable server to the sampling cadence. Drop counts are printed during sender completion.
 
-## TCP monitoring
+The monitor has an accept thread and up to `max_clients` connection threads. Each owns its socket and parsing state. An atomic completion flag lets the accept thread join and remove finished workers. The registry mutex protects claims, connection flags, last reported states, and latest telemetry. It remembers at most `max_devices` unique IDs for the monitor process lifetime. A second active connection claiming the same device ID is rejected.
 
-On Linux, `device_simulator` adds a network sender thread when networking is enabled. The main thread copies each completed diagnostic record into a bounded outgoing queue. The sender owns the client socket, adds the versioned connection envelope, sends heartbeats between records, and reconnects after errors. A reconnect uses the same process session ID and a fresh connection message counter.
+The output mutex serializes complete JSON records and readable status changes. Registry methods release their mutex before logging. No path holds the registry and output mutexes simultaneously. Signal handlers only set a lock-free atomic flag.
 
-`telemetry_monitor` owns a listening socket and admits up to `max_clients` connection workers. Each worker owns its accepted socket, validates its message stream, and updates a synchronized registry with the latest telemetry and device-reported state. The registry retains up to `max_devices` unique IDs for the monitor process lifetime. Finished workers are joined by the accept loop. Shutdown polls the shared lock-free stop flag and joins all workers before destroying the registry and logger.
+## Lifecycle and error handling
 
-The monitor writes structured records to stdout and human-readable connectivity changes to stderr. It timestamps reception independently and emits connectivity events for graceful close, heartbeat timeout, unexpected disconnection, or protocol/I/O failure. The protocol is documented in [protocol.md](protocol.md).
+The sampler produces its first sample immediately and waits until the next steady-clock deadline. If work overruns, it produces the next sample after the work completes and avoids catch-up bursts. Model response coefficients are defined per sample.
 
-## Remaining components
+On SIGINT or SIGTERM, the main thread closes the sample queue, interrupts the sampling wait, drains accepted samples, and joins the sampler. Worker exceptions propagate through an exception pointer after joining. It emits OFFLINE and lets the network sender drain and send goodbye. Sender socket operations have a deadline, and failed completion ends without an unbounded reconnect loop.
 
-Fault evaluation runs on the device's main thread. It receives each sample after schedule overrides, updates independent per-sensor severity, then drives the state machine. Fault events and telemetry pass through the same diagnostic sink and network queue. Sensor simulation state remains confined to the sampling thread. The schedule does not mutate the PRNG or sensor model.
+The monitor polls its stop flag during socket waits and joins every worker before destroying the registry or output. Malformed peers affect their connection. Fatal worker or structured-output failures stop the service and cause a nonzero exit status. The regression suite forces a real log-write failure using a Linux file-size limit.
 
-## Integration tests and diagnostics
+Network operations use nonblocking POSIX sockets, poll, and an overall operation deadline. Socket ownership moves through RAII. No thread closes another thread's accepted descriptor. This prevents descriptor reuse races during shutdown.
 
-`scripts/harness.py` owns child processes, captures stdout and stderr to per-process files, waits on structured readiness records, and uses bounded polling for assertions. Its context manager terminates remaining children on failure. Pytest records each case outcome and duration, including setup and teardown failures, into the run's `results.json`.
+Diagnostic output is synchronous. A blocked destination can delay a thread while it holds the output lock, and therefore delay shutdown. Logs should be directed to a writable local file or a consumer that keeps reading.
 
-The demo launches two concurrent devices. One follows a sensor and network fault schedule, and the other provides a healthy stream. After verifying the captured streams, health recovery, and reconnect, it writes test results and invokes the report generator.
+## Resource and protocol bounds
 
-`scripts/generate_report.py` reads the logs after collection, selects monitor-received telemetry to avoid counting device-local duplicates, groups samples by source log, device, and process session, and plots all five sensor series and device state. It embeds Plotly and the input records in the HTML output. Fault and connectivity markers come from the recorded events. The report test compares plotted values and embedded records against the captured monitor log.
+The frame limit is 65,536 bytes, including bounded JSON fields. Parsing rejects duplicate keys and nesting beyond 16 levels. The server validates IDs, states, version, sequences, UTC calendar syntax, and required type-specific data. A frame deadline covers both header and body to prevent a peer from extending a partial frame forever.
 
-| Milestone | Component | Responsibility |
-| --- | --- | --- |
-| 2 | Framing and device TCP sender | Serialize versioned JSON messages behind a four-byte network-order length prefix. Cap the accepted frame size, handle short reads and writes, and reconnect with bounded delays. |
-| 2 | TCP monitor | Accept multiple connections with bounded worker count. Own the latest-device registry, event output, and heartbeat expiration based on the server's steady clock. |
-| 3 | Fault evaluator and schedule | Evaluate configurable severity thresholds before logging each sample, track hysteresis and recovery, and apply deterministic sequence-keyed sensor overrides. The monitor records heartbeat loss separately as an availability event. |
-| 4 | Integration and reports | Drive simulator/monitor subprocesses, validate structured output and state changes, and write HTML diagnostics from collected records and scenario results. |
-| 5 | CI and release | Build and run CTest on Linux, exercise sanitizers, verify the demo from a clean checkout, and publish reproducible instructions. |
+Connection and registry limits are configurable. The registry stores one current telemetry record per device rather than retaining sample history in memory. The client retries with exponential delays bounded by its configured minimum and maximum. Socket connect/write deadlines and queue limits also constrain outage behavior.
 
-See the [state transition table](state_machine.md) and the [15-day plan](../PROJECT_PLAN.md).
+The transport has no acknowledgments or durable spool. A failed write may lose a removed record, a full queue drops new records, and queued readings can arrive late after reconnect. Capture timestamps and sequences expose those effects. See [protocol.md](protocol.md).
+
+## Python lifecycle and diagnostics
+
+`scripts/harness.py` owns process handles and captures stdout/stderr in per-process files, avoiding pipe-buffer deadlocks. Tests discover an OS-assigned server port through a readiness record and wait on predicates with deadlines. Each run stores effective device configuration, the bound port, fault schedules, environment metadata, and outcomes.
+
+Pytest records setup, call, and teardown results. Cleanup terminates remaining children and escalates to kill if they fail to stop. Scenarios that require graceful behavior assert exit status explicitly.
+
+The report reads completed JSON Lines captures and selects monitor-received data when available to avoid local/server duplicates. It groups records by source log, device, and process session, preserving gaps and null readings. Graph values and embedded data are checked against the source capture.
+
+## Tradeoffs and hardware adaptation
+
+A thread per admitted connection keeps ownership and parser state understandable for this workload. Larger deployments could replace the server workers with an event loop while retaining the framing and validation rules.
+
+A physical device source can implement SensorSource and own its bus or driver handle. It must use bounded hardware operations so stop and error propagation remain effective. Production adaptation would also require calibrated units, watchdog integration, storage policy, authentication, and a hardware-specific resource and timing analysis.

@@ -2,8 +2,8 @@
 
 #include <chrono>
 #include <cstdint>
-#include <string>
 #include <nlohmann/json_fwd.hpp>
+#include <string>
 
 namespace networking {
 

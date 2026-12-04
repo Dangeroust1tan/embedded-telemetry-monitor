@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 — 2026-12-04
+
+- Completed local implementation and verification of all five milestones.
+- Added Linux build presets, separate ASan/UBSan and TSan configurations, and a GitHub Actions matrix with diagnostic artifacts.
+- Hardened protocol input with frame and nesting bounds, duplicate-key rejection, calendar checks, early address validation, and malformed UTF-8 isolation.
+- Propagated monitor diagnostic failures to a nonzero exit status and tested a real write failure.
+- Verified 50 CTest entries per configuration, including 46 C++ cases and 31 Pytest scenarios.
+- Measured workloads from 1 to 50 devices, fault-processing delay, reconnect time, CPU, and RSS. Recorded raw measurements and scope limits.
+- Verified an isolated local clone, instrumented demos, example regeneration, and aggregate HTML diagnostics.
+- Added the final README, MIT license, contribution guide, interview preparation, and three resume-bullet alternatives.
+- Prepared annotated milestone tags using actual development history. Hosted CI execution follows authorized publication.
 
 ### Milestone 4 — Automated tests and reports
 
