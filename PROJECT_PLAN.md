@@ -1,11 +1,19 @@
 # Embedded Device Telemetry & Fault Monitor
 
-The schedule uses 15 project days in five three-day milestones. Each milestone after the first starts after the owner approves it. Status reflects work and verification in this checkout.
+The original schedule used 15 project days in five three-day milestones. The revised planned delivery date was December 2, 2026. On December 4, 2026, the owner authorized autonomous completion of all milestones with local branches, incremental commits, merges, and annotated version tags. Actual implementation dates are recorded separately from planned dates. Remote publication requires the owner's explicit instruction.
+
+| Milestone | Original planned dates | Version | Actual work |
+| --- | --- | --- | --- |
+| M1 | Nov 16–18, 2026 | v0.1.0 | Simulator implemented Nov 16. Sensor interface added Dec 4. |
+| M2 | Nov 19–21, 2026 | v0.2.0 | Pending |
+| M3 | Nov 22–24, 2026 | v0.3.0 | Pending |
+| M4 | Nov 25–27, 2026 | v0.4.0 | Pending |
+| M5 | Nov 28–30, 2026 | v1.0.0 | Pending |
 
 | Milestone | Days | Estimated complexity | Status |
 | --- | --- | --- | --- |
 | 1. Foundation and device simulation | 1–3 | Medium | Complete |
-| 2. TCP networking | 4–6 | High | Pending approval |
+| 2. TCP networking | 4–6 | High | Planned |
 | 3. Fault detection and recovery | 7–9 | High | Planned |
 | 4. Automated scenarios and reporting | 10–12 | Medium | Planned |
 | 5. CI, robustness, and portfolio release | 13–15 | Medium | Planned |

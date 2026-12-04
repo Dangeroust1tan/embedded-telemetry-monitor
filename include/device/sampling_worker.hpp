@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <exception>
 #include <mutex>
+#include <memory>
 #include <optional>
 #include <thread>
 
@@ -18,6 +19,9 @@ class SamplingWorker {
 public:
     SamplingWorker(const Config& config, std::optional<std::uint64_t> sample_limit,
                    telemetry::BoundedQueue<telemetry::Sample>& output);
+    SamplingWorker(std::unique_ptr<SensorSource> sensors, std::chrono::milliseconds interval,
+                   std::optional<std::uint64_t> sample_limit,
+                   telemetry::BoundedQueue<telemetry::Sample>& output);
     ~SamplingWorker();
 
     SamplingWorker(const SamplingWorker&) = delete;
@@ -29,7 +33,7 @@ public:
 private:
     void run();
 
-    SensorSimulator sensors_;
+    std::unique_ptr<SensorSource> sensors_;
     std::chrono::milliseconds interval_;
     std::optional<std::uint64_t> sample_limit_;
     telemetry::BoundedQueue<telemetry::Sample>& output_;
