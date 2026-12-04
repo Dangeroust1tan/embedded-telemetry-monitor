@@ -6,6 +6,7 @@
 #include <istream>
 #include <string>
 #include "networking/client_config.hpp"
+#include "device/faults.hpp"
 
 namespace device {
 
@@ -30,6 +31,7 @@ struct Config {
     std::uint32_t seed;
     SensorModels sensors;
     networking::ClientConfig network{};
+    FaultConfig faults{};
 };
 
 Config parse_config(std::istream& input);

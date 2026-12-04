@@ -85,9 +85,22 @@ void validate_message(const Json& message) {
                 message["reason"].get_ref<const std::string&>().size() <= 128, "reason");
     }
     if (type == "fault_event") {
-        require(message.contains("sensor") && message["sensor"].is_string(), "fault sensor");
-        require(message.contains("severity") && message["severity"].is_string(), "fault severity");
-        require(message.contains("action") && message["action"].is_string(), "fault action");
+        const std::array<Json, 5> sensor_names{"temperature_c", "voltage_v", "current_a",
+                                              "cpu_percent", "memory_percent"};
+        const std::array<Json, 3> severities{"none", "warning", "critical"};
+        const std::array<Json, 3> actions{"activated", "cleared", "severity_changed"};
+        require(message.contains("sensor") && std::find(sensor_names.begin(), sensor_names.end(),
+                message["sensor"]) != sensor_names.end(), "fault sensor");
+        require(message.contains("severity") && std::find(severities.begin(), severities.end(),
+                message["severity"]) != severities.end(), "fault severity");
+        require(message.contains("previous_severity") && std::find(severities.begin(), severities.end(),
+                message["previous_severity"]) != severities.end(), "previous severity");
+        require(message.contains("action") && std::find(actions.begin(), actions.end(),
+                message["action"]) != actions.end(), "fault action");
+        require(message.contains("sequence") && positive_integer(message["sequence"]), "fault sequence");
+        require(message.contains("detected_at") && message["detected_at"].is_string() &&
+                std::regex_match(message["detected_at"].get_ref<const std::string&>(), timestamp_pattern),
+                "fault detection timestamp");
     }
 }
 

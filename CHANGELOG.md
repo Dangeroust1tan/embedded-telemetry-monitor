@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Milestone 3 — Fault detection and recovery
+
+- Added configurable high/low fault rules, per-sensor severity, hysteresis, and consecutive healthy recovery.
+- Added deterministic sensor override windows, missing data, and timed network outages.
+- Added structured fault activation, severity-change, and clearance events and the state-machine Mermaid diagram.
+- Verified all 45 Linux CTest entries and 38 Windows standalone entries.
+
 ### Milestone 2 — TCP networking
 
 - Added POSIX socket ownership, bounded framing, versioned JSON validation, and a concurrent monitoring service.

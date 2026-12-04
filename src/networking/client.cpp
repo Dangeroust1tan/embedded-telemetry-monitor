@@ -32,12 +32,18 @@ Client::~Client() {
 }
 
 void Client::publish(const telemetry::Json& record) {
-    if (!config_.enabled || record.at("type") == "lifecycle") {
+    const auto type = record.at("type").get<std::string>();
+    if (!config_.enabled || (type != "telemetry" && type != "state_transition" && type != "fault_event")) {
         return;
     }
     if (!outgoing_.try_push(record)) {
         ++dropped_;
     }
+}
+
+void Client::disconnect_for(std::chrono::milliseconds duration) {
+    disconnected_until_ = std::chrono::duration_cast<std::chrono::milliseconds>(
+        (Clock::now() + duration).time_since_epoch()).count();
 }
 
 void Client::finish() {
@@ -65,6 +71,14 @@ void Client::run() {
     auto retry = config_.reconnect_min;
     std::string state = "INITIALIZING";
     while (!stop_) {
+        const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+            Clock::now().time_since_epoch()).count();
+        if (now < disconnected_until_) {
+            if (!pause(10ms)) {
+                return;
+            }
+            continue;
+        }
         try {
             auto socket = connect_tcp(config_.host, config_.port, Clock::now() + config_.connect_timeout, stop_);
             std::uint64_t message_sequence = 1;
@@ -73,6 +87,11 @@ void Client::run() {
             retry = config_.reconnect_min;
             auto last_sent = Clock::now();
             while (!stop_) {
+                const auto current = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    Clock::now().time_since_epoch()).count();
+                if (current < disconnected_until_) {
+                    throw std::runtime_error("injected network disconnection");
+                }
                 const auto record = outgoing_.pop_for(10ms);
                 if (record) {
                     state = record->at("state").get<std::string>();

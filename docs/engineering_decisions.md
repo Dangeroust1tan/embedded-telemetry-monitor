@@ -25,3 +25,11 @@ The sender's memory is bounded through a 64-record queue. A failed write can los
 ## Verification environment
 
 The Windows host has no WSL installation. The initial simulator was tested in Alpine Linux under QEMU. The expanded system uses a workspace-local Ubuntu VM for POSIX networking and sanitizer checks. The VM's package sources required HTTPS because its initial HTTP downloads stalled. This setup is local verification infrastructure and is excluded from Git.
+
+## Hysteresis and recovery
+
+Each sensor keeps its own severity latch. High and low comparisons are normalized into the same hysteresis calculation so boundary behavior stays consistent. The overall severity is their maximum. A critical device state remains latched through warning-only conditions and requires all faults to clear before entering recovery. Recovery counts consecutive healthy samples.
+
+Schedules replace a reading after sampling, so injected values do not contaminate the PRNG's subsequent simulation. Missing data uses an internal NaN which JSON serializes to null. Fault records identify the sample and include a separate detection timestamp.
+
+The executable fault acceptance test initially expected six activations. Its logs showed five activations and a temperature severity change. The assertion was corrected to match the defined event semantics.

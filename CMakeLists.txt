@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(EmbeddedTelemetryMonitor VERSION 0.2.0 LANGUAGES CXX)
+project(EmbeddedTelemetryMonitor VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,6 +34,8 @@ add_library(device_core STATIC
     src/common/protocol.cpp
     src/common/client_config.cpp
     src/device/config.cpp
+    src/device/faults.cpp
+    src/device/fault_schedule.cpp
     src/device/sampling_worker.cpp
     src/device/sensors.cpp
     src/device/state_machine.cpp
@@ -74,6 +76,8 @@ if(BUILD_TESTING)
     add_executable(device_unit_tests
         tests/unit/bounded_queue_test.cpp
         tests/unit/config_test.cpp
+        tests/unit/faults_test.cpp
+        tests/unit/fault_schedule_test.cpp
         tests/unit/sensors_test.cpp
         tests/unit/sampling_worker_test.cpp
         tests/unit/state_machine_test.cpp
@@ -90,6 +94,10 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/simulator_smoke.py"
                 "$<TARGET_FILE:device_simulator>" "${CMAKE_CURRENT_SOURCE_DIR}/config/device.json")
     set_tests_properties(SimulatorSmoke PROPERTIES TIMEOUT 30)
+    add_test(NAME FaultAcceptance
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fault_acceptance.py"
+                "$<TARGET_FILE:device_simulator>" "${CMAKE_CURRENT_SOURCE_DIR}")
+    set_tests_properties(FaultAcceptance PROPERTIES TIMEOUT 30)
     if(UNIX)
         add_test(NAME NetworkAcceptance
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/network_acceptance.py"

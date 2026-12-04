@@ -6,7 +6,7 @@ The original schedule used 15 project days in five three-day milestones. The rev
 | --- | --- | --- | --- |
 | M1 | Nov 16–18, 2026 | v0.1.0 | Simulator implemented Nov 16. Sensor interface added Dec 4. |
 | M2 | Nov 19–21, 2026 | v0.2.0 | Completed Dec 4, 2026. |
-| M3 | Nov 22–24, 2026 | v0.3.0 | Pending |
+| M3 | Nov 22–24, 2026 | v0.3.0 | Completed Dec 4, 2026. |
 | M4 | Nov 25–27, 2026 | v0.4.0 | Pending |
 | M5 | Nov 28–30, 2026 | v1.0.0 | Pending |
 
@@ -14,7 +14,7 @@ The original schedule used 15 project days in five three-day milestones. The rev
 | --- | --- | --- | --- |
 | 1. Foundation and device simulation | 1–3 | Medium | Complete |
 | 2. TCP networking | 4–6 | High | Complete |
-| 3. Fault detection and recovery | 7–9 | High | Planned |
+| 3. Fault detection and recovery | 7–9 | High | Complete |
 | 4. Automated scenarios and reporting | 10–12 | Medium | Planned |
 | 5. CI, robustness, and portfolio release | 13–15 | Medium | Planned |
 
@@ -61,6 +61,8 @@ Verified on Ubuntu 24.04 with GCC 13.3. All 37 CTest entries passed, including t
 | 9 | Add JSON fault schedules keyed by device sample sequence and `scripts/inject_faults.py` scenario generation. Run warning, critical, unavailable-sensor, and recovery cases and update state documentation. |
 
 Accept when injected faults select the documented severity and state, hysteresis prevents boundary oscillation, recovery follows the configured rule, and tests cover healthy, warning, critical, and recovery cases.
+
+Verified on Ubuntu with all 45 CTest entries passing. The executable fault scenario checks exact warning, critical, recovering, and normal states for deterministic samples, simultaneous faults, missing/invalid data, activation and clearance. Networking acceptance also checks an injected temporary disconnection and resumed telemetry. Windows standalone checks passed 38 of 38 entries.
 
 ## Milestone 4 — Automated scenarios and reporting
 
