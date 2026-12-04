@@ -2,6 +2,15 @@
   "device_id": "device-01",
   "sample_interval_ms": 250,
   "seed": 42,
+  "network": {
+    "enabled": false,
+    "host": "127.0.0.1",
+    "port": 9000,
+    "heartbeat_interval_ms": 250,
+    "connect_timeout_ms": 500,
+    "reconnect_min_ms": 50,
+    "reconnect_max_ms": 1000
+  },
   "sensors": {
     "temperature_c": {"minimum": 30.0, "nominal": 44.0, "maximum": 75.0, "jitter": 0.5},
     "voltage_v": {"minimum": 4.75, "nominal": 5.0, "maximum": 5.25, "jitter": 0.015},
