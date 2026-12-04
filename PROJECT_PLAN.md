@@ -6,7 +6,7 @@ The original schedule used 15 project days in five three-day milestones. The rev
 | --- | --- | --- | --- |
 | M1 | Nov 16–18, 2026 | v0.1.0 | Simulator implemented Nov 16. Sensor interface added Dec 4. |
 | M2 | Nov 19–21, 2026 | v0.2.0 | Completed Dec 4, 2026. |
-| M3 | Nov 22–24, 2026 | v0.3.0 | Pending |
+| M3 | Nov 22–24, 2026 | v0.3.0 | Implementation and verification in progress Dec 4. |
 | M4 | Nov 25–27, 2026 | v0.4.0 | Pending |
 | M5 | Nov 28–30, 2026 | v1.0.0 | Pending |
 
@@ -14,7 +14,7 @@ The original schedule used 15 project days in five three-day milestones. The rev
 | --- | --- | --- | --- |
 | 1. Foundation and device simulation | 1–3 | Medium | Complete |
 | 2. TCP networking | 4–6 | High | Complete |
-| 3. Fault detection and recovery | 7–9 | High | Planned |
+| 3. Fault detection and recovery | 7–9 | High | Verification in progress |
 | 4. Automated scenarios and reporting | 10–12 | Medium | Planned |
 | 5. CI, robustness, and portfolio release | 13–15 | Medium | Planned |
 

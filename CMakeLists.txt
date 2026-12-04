@@ -94,6 +94,10 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/simulator_smoke.py"
                 "$<TARGET_FILE:device_simulator>" "${CMAKE_CURRENT_SOURCE_DIR}/config/device.json")
     set_tests_properties(SimulatorSmoke PROPERTIES TIMEOUT 30)
+    add_test(NAME FaultAcceptance
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fault_acceptance.py"
+                "$<TARGET_FILE:device_simulator>" "${CMAKE_CURRENT_SOURCE_DIR}")
+    set_tests_properties(FaultAcceptance PROPERTIES TIMEOUT 30)
     if(UNIX)
         add_test(NAME NetworkAcceptance
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/network_acceptance.py"
