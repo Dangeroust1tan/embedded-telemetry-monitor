@@ -190,3 +190,32 @@ def test_connection_limit(run):
         wait_for(lambda: run.received("hello"), "first connection")
         with run.peer():
             wait_for(lambda: run.received("connection_rejected"), "connection capacity rejection")
+
+
+def test_registry_capacity_is_bounded(run):
+    run.monitor(max_devices=1)
+    first, _ = run.device("registered", samples=5)
+    finish(run, first)
+    with run.peer() as peer:
+        send_frame(peer, hello("another-id"))
+        wait_for(lambda: any("registry capacity" in r["detail"] for r in run.received("connection_error")),
+                 "registry capacity rejection")
+
+
+@pytest.mark.parametrize("payload", [
+    b'{"type":"hello","type":"heartbeat"}',
+    b"[" * 30 + b"0" + b"]" * 30,
+])
+def test_duplicate_keys_and_deep_json(run, payload):
+    run.monitor()
+    with run.peer() as peer:
+        peer.sendall(struct.pack("!I", len(payload)) + payload)
+        wait_for(lambda: run.received("connection_error"), "bounded JSON parsing")
+
+
+def test_partial_body_has_an_overall_deadline(run):
+    run.monitor(heartbeat_timeout_ms=150)
+    with run.peer() as peer:
+        peer.sendall(struct.pack("!I", 100) + b"{")
+        wait_for(lambda: run.received("connection_error"), "partial body timeout")
+        assert run.received("connection_error")[0]["detail"] == "socket timeout"

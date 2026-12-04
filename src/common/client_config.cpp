@@ -12,6 +12,7 @@ ClientConfig parse_client_config(const nlohmann::json& value) {
     }
     config.enabled = value.at("enabled").get<bool>();
     config.host = common::text(value, "host", 64);
+    common::require_ipv4(config.host);
     config.port = static_cast<std::uint16_t>(common::integer(value, "port", 1, 65535));
     config.heartbeat_interval = std::chrono::milliseconds(
         common::integer(value, "heartbeat_interval_ms", 10, 60000));

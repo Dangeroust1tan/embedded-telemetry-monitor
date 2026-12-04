@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <regex>
+#include <set>
 #include <stdexcept>
 
 namespace telemetry {
@@ -42,6 +42,22 @@ Json envelope(const std::string& type, const std::string& id, const std::string&
             {"timestamp", common::utc_timestamp()}, {"state", state}};
 }
 
+Json parse_message(std::string_view payload) {
+    std::array<std::set<std::string>, 18> seen_keys;
+    return Json::parse(payload, [&seen_keys](int depth, Json::parse_event_t event, Json& value) {
+        if (depth > 16) {
+            throw std::runtime_error("JSON nesting exceeds 16 levels");
+        }
+        if (event == Json::parse_event_t::object_start) {
+            seen_keys.at(static_cast<std::size_t>(depth + 1)).clear();
+        } else if (event == Json::parse_event_t::key &&
+                   !seen_keys.at(static_cast<std::size_t>(depth)).insert(value.get<std::string>()).second) {
+            throw std::runtime_error("duplicate JSON object key");
+        }
+        return true;
+    });
+}
+
 void validate_message(const Json& message) {
     require(message.is_object(), "object required");
     require(message.contains("protocol_version") && message["protocol_version"].is_number_integer() &&
@@ -53,11 +69,8 @@ void validate_message(const Json& message) {
     require(message.contains("message_seq") && positive_integer(message["message_seq"]), "message_seq");
     require(message.contains("state") && message["state"].is_string() &&
             valid_state(message["state"].get<std::string>()), "state");
-    static const std::regex timestamp_pattern(
-        R"(^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$)");
     require(message.contains("timestamp") && message["timestamp"].is_string() &&
-            message["timestamp"].get_ref<const std::string&>().size() == 24 &&
-            std::regex_match(message["timestamp"].get_ref<const std::string&>(), timestamp_pattern),
+            common::valid_utc_timestamp(message["timestamp"].get_ref<const std::string&>()),
             "UTC timestamp");
     require(message.contains("type") && message["type"].is_string(), "type");
     const auto type = message["type"].get<std::string>();
@@ -99,7 +112,7 @@ void validate_message(const Json& message) {
                 message["action"]) != actions.end(), "fault action");
         require(message.contains("sequence") && positive_integer(message["sequence"]), "fault sequence");
         require(message.contains("detected_at") && message["detected_at"].is_string() &&
-                std::regex_match(message["detected_at"].get_ref<const std::string&>(), timestamp_pattern),
+                common::valid_utc_timestamp(message["detected_at"].get_ref<const std::string&>()),
                 "fault detection timestamp");
     }
 }

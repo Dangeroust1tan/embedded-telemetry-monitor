@@ -95,7 +95,7 @@ void connection(networking::Socket socket, const Config& config, Registry& regis
         std::uint64_t last_sample = 0;
         while (!stop) {
             const auto payload = networking::read_frame(socket, Clock::now() + config.heartbeat_timeout, stop);
-            auto message = Json::parse(payload);
+            auto message = telemetry::parse_message(payload);
             telemetry::validate_message(message);
             const auto type = message.at("type").get<std::string>();
             if (!claimed) {
@@ -197,8 +197,10 @@ Config load_config(const std::filesystem::path& path) {
     const auto root = Json::parse(input);
     common::keys(root, {"bind_address", "port", "heartbeat_timeout_ms", "max_clients", "max_devices"},
                  "monitor");
+    const auto address = common::text(root, "bind_address", 64);
+    common::require_ipv4(address);
     return {
-        common::text(root, "bind_address", 64),
+        address,
         static_cast<std::uint16_t>(common::integer(root, "port", 0, 65535)),
         std::chrono::milliseconds(common::integer(root, "heartbeat_timeout_ms", 50, 60000)),
         static_cast<std::size_t>(common::integer(root, "max_clients", 1, 256)),

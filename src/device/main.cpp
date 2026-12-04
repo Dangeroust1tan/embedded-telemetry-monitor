@@ -18,6 +18,7 @@
 #include "device/fault_schedule.hpp"
 #include "telemetry/json_log.hpp"
 #include "telemetry/protocol.hpp"
+#include "common/settings.hpp"
 #ifdef TELEMETRY_POSIX
 #include "networking/client.hpp"
 #endif
@@ -187,6 +188,7 @@ int main(int argc, char* argv[]) {
             config.device_id = *options.id;
         }
         if (options.host) {
+            common::require_ipv4(*options.host);
             config.network.host = *options.host;
             config.network.enabled = true;
         }

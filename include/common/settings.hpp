@@ -13,6 +13,33 @@
 namespace common {
 using Json = nlohmann::json;
 
+inline void require_ipv4(const std::string& address) {
+    if (address == "localhost") {
+        return;
+    }
+    std::size_t start = 0;
+    for (int part = 0; part < 4; ++part) {
+        const auto end = address.find('.', start);
+        const auto length = (end == std::string::npos ? address.size() : end) - start;
+        if (length == 0 || length > 3 || (length > 1 && address[start] == '0') ||
+            (part < 3 && end == std::string::npos) || (part == 3 && end != std::string::npos)) {
+            throw std::runtime_error("address must be an IPv4 literal or localhost");
+        }
+        int number = 0;
+        for (std::size_t index = start; index < start + length; ++index) {
+            const auto ch = address[index];
+            if (ch < '0' || ch > '9') {
+                throw std::runtime_error("address must be an IPv4 literal or localhost");
+            }
+            number = number * 10 + ch - '0';
+        }
+        if (number > 255) {
+            throw std::runtime_error("IPv4 octet exceeds 255");
+        }
+        start += length + 1;
+    }
+}
+
 inline void keys(const Json& value, std::initializer_list<std::string_view> allowed,
                  const std::string& context) {
     if (!value.is_object()) {

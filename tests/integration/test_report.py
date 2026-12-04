@@ -1,5 +1,6 @@
 import json
 from html.parser import HTMLParser
+import pytest
 
 from generate_report import build_figure, generate_report
 
@@ -38,3 +39,11 @@ def test_report_contains_the_recorded_samples_and_events(run):
     assert parser.sources == [], "The report must embed every script"
     assert document.find("plotly.js") >= 0
     assert any(event["type"] == "fault_event" for event in data["events"])
+
+
+def test_report_rejects_corrupted_log_input(tmp_path):
+    path = tmp_path / "corrupted.jsonl"
+    path.write_text('{"type":"telemetry"\n')
+    with pytest.raises(ValueError, match="corrupted.jsonl:1"):
+        generate_report(tmp_path, tmp_path / "report.html")
+    assert not (tmp_path / "report.html").exists()
