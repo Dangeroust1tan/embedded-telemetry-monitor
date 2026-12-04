@@ -32,6 +32,17 @@ public:
         return true;
     }
 
+    bool try_push(T item) {
+        std::unique_lock lock(mutex_);
+        if (closed_ || items_.size() == capacity_) {
+            return false;
+        }
+        items_.push(std::move(item));
+        lock.unlock();
+        not_empty_.notify_one();
+        return true;
+    }
+
     std::optional<T> pop_for(std::chrono::milliseconds timeout) {
         std::unique_lock lock(mutex_);
         not_empty_.wait_for(lock, timeout, [this] { return closed_ || !items_.empty(); });

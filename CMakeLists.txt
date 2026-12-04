@@ -30,18 +30,33 @@ endfunction()
 
 add_library(device_core STATIC
     src/common/json_log.cpp
+    src/common/time.cpp
+    src/common/protocol.cpp
+    src/common/client_config.cpp
     src/device/config.cpp
     src/device/sampling_worker.cpp
     src/device/sensors.cpp
     src/device/state_machine.cpp
 )
 target_include_directories(device_core PUBLIC include)
-target_link_libraries(device_core PUBLIC Threads::Threads PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(device_core PUBLIC Threads::Threads nlohmann_json::nlohmann_json)
 enable_project_warnings(device_core)
 
 add_executable(device_simulator src/device/main.cpp)
 target_link_libraries(device_simulator PRIVATE device_core)
 enable_project_warnings(device_simulator)
+
+if(UNIX)
+    add_library(networking STATIC src/networking/socket.cpp src/networking/client.cpp)
+    target_include_directories(networking PUBLIC include)
+    target_link_libraries(networking PUBLIC device_core)
+    enable_project_warnings(networking)
+    target_link_libraries(device_simulator PRIVATE networking)
+    target_compile_definitions(device_simulator PRIVATE TELEMETRY_POSIX=1)
+    add_executable(telemetry_monitor src/monitoring/main.cpp src/monitoring/server.cpp)
+    target_link_libraries(telemetry_monitor PRIVATE networking)
+    enable_project_warnings(telemetry_monitor)
+endif()
 
 if(BUILD_TESTING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -64,6 +79,10 @@ if(BUILD_TESTING)
         tests/unit/state_machine_test.cpp
     )
     target_link_libraries(device_unit_tests PRIVATE device_core GTest::gtest_main)
+    if(UNIX)
+        target_sources(device_unit_tests PRIVATE tests/unit/networking_test.cpp)
+        target_link_libraries(device_unit_tests PRIVATE networking)
+    endif()
     enable_project_warnings(device_unit_tests)
     include(GoogleTest)
     gtest_discover_tests(device_unit_tests PROPERTIES TIMEOUT 10)
@@ -71,4 +90,11 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/simulator_smoke.py"
                 "$<TARGET_FILE:device_simulator>" "${CMAKE_CURRENT_SOURCE_DIR}/config/device.json")
     set_tests_properties(SimulatorSmoke PROPERTIES TIMEOUT 30)
+    if(UNIX)
+        add_test(NAME NetworkAcceptance
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/network_acceptance.py"
+                    "$<TARGET_FILE:device_simulator>" "$<TARGET_FILE:telemetry_monitor>"
+                    "${CMAKE_CURRENT_SOURCE_DIR}")
+        set_tests_properties(NetworkAcceptance PROPERTIES TIMEOUT 45)
+    endif()
 endif()
