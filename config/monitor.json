@@ -1,0 +1,7 @@
+{
+  "bind_address": "127.0.0.1",
+  "port": 9000,
+  "heartbeat_timeout_ms": 2000,
+  "max_clients": 128,
+  "max_devices": 256
+}

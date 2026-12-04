@@ -1,0 +1,27 @@
+# Engineering decisions
+
+## Sensor ownership
+
+The sampling worker owns a `SensorSource` through `std::unique_ptr`. The simulated source holds its PRNG and changing sensor values on that thread. A future hardware source can own its bus connection and return the same readings structure. Tests supply a failing source to verify exception propagation.
+
+## TCP and framing
+
+TCP supplies ordered bytes and connection failure signals for this local monitoring system. Each JSON document has a four-byte network-order length prefix because TCP reads may split or combine messages. Frames have a 64 KiB limit and an overall deadline, including their bodies. Socket ownership moves through a small RAII type. Closing an owner closes its descriptor exactly once.
+
+## Concurrency and bounded resources
+
+The device uses a sampler, a main thread for state and diagnostics, and a network sender. The sampler's FIFO blocks when full. The network FIFO rejects new records when full so network outages do not block simulation indefinitely. These queues use mutexes and condition variables because their predicates combine queue state and shutdown state.
+
+The monitor uses one accept loop and one worker per admitted connection, with a configured upper bound. Finished workers are joined and removed. Each worker owns its socket, and shared registry access and log writes use mutexes. This model keeps connection parsing and teardown local to a worker. An event loop would reduce the number of threads at much larger connection counts.
+
+## Liveness and device health
+
+The monitor uses its steady clock to measure the interval without a complete valid message. Telemetry also proves liveness, while heartbeat frames cover gaps in sampling. Wall-clock timestamps remain diagnostic metadata. A device's `FAULT` state represents its sensor health. A server's `DISCONNECTED` event represents what the server observed about a transport session.
+
+## Delivery behavior
+
+The sender's memory is bounded through a 64-record queue. A failed write can lose one record, and a full queue drops new records. No acknowledgment or durable replay is implemented. Capture timestamps and sample sequences allow a consumer to identify delayed readings and gaps. These limits should be revisited for safety-critical use or reliable archival.
+
+## Verification environment
+
+The Windows host has no WSL installation. The initial simulator was tested in Alpine Linux under QEMU. The expanded system uses a workspace-local Ubuntu VM for POSIX networking and sanitizer checks. The VM's package sources required HTTPS because its initial HTTP downloads stalled. This setup is local verification infrastructure and is excluded from Git.

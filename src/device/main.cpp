@@ -16,6 +16,10 @@
 #include "device/sampling_worker.hpp"
 #include "device/state_machine.hpp"
 #include "telemetry/json_log.hpp"
+#include "telemetry/protocol.hpp"
+#ifdef TELEMETRY_POSIX
+#include "networking/client.hpp"
+#endif
 
 namespace {
 
@@ -24,6 +28,9 @@ using namespace std::chrono_literals;
 struct Options {
     std::filesystem::path config_path = "config/device.json";
     std::optional<std::uint64_t> sample_limit;
+    std::optional<std::string> id;
+    std::optional<std::string> host;
+    std::optional<std::uint16_t> port;
     bool help = false;
 };
 
@@ -42,7 +49,8 @@ Options parse_options(int argc, char* argv[]) {
             options.help = true;
             continue;
         }
-        if (option != "--config" && option != "--samples") {
+        if (option != "--config" && option != "--samples" && option != "--device-id" &&
+            option != "--host" && option != "--port") {
             throw std::runtime_error("unknown option " + std::string(option));
         }
         if (++i == argc) {
@@ -50,15 +58,26 @@ Options parse_options(int argc, char* argv[]) {
         }
         if (option == "--config") {
             options.config_path = argv[i];
+        } else if (option == "--device-id") {
+            options.id = argv[i];
+        } else if (option == "--host") {
+            options.host = argv[i];
         } else {
             const std::string_view value(argv[i]);
             std::uint64_t limit = 0;
             const auto* end = value.data() + value.size();
             const auto result = std::from_chars(value.data(), end, limit);
             if (result.ec != std::errc{} || result.ptr != end || limit == 0) {
-                throw std::runtime_error("--samples must be a positive integer");
+                throw std::runtime_error(std::string(option) + " must be a positive integer");
             }
-            options.sample_limit = limit;
+            if (option == "--port") {
+                if (limit > 65535) {
+                    throw std::runtime_error("--port must be in [1, 65535]");
+                }
+                options.port = static_cast<std::uint16_t>(limit);
+            } else {
+                options.sample_limit = limit;
+            }
         }
     }
     return options;
@@ -70,7 +89,17 @@ void run(const device::Config& config, std::optional<std::uint64_t> sample_limit
         throw std::runtime_error("could not install shutdown signal handlers");
     }
 
+#ifdef TELEMETRY_POSIX
+    networking::Client client(config.network, config.device_id);
+    telemetry::JsonLog log(std::cout, config.device_id, [&client](const auto& entry) {
+        client.publish(entry);
+    });
+#else
+    if (config.network.enabled) {
+        throw std::runtime_error("network streaming requires a POSIX build");
+    }
     telemetry::JsonLog log(std::cout, config.device_id);
+#endif
     device::StateMachine machine;
     log.started();
 
@@ -99,6 +128,9 @@ void run(const device::Config& config, std::optional<std::uint64_t> sample_limit
     machine.apply(device::Event::shutdown);
     log.transition(previous, machine.state(), device::Event::shutdown,
                    interrupted ? "signal" : "sample_limit", std::chrono::system_clock::now());
+#ifdef TELEMETRY_POSIX
+    client.finish();
+#endif
 }
 
 }  // namespace
@@ -108,10 +140,26 @@ int main(int argc, char* argv[]) {
         const auto options = parse_options(argc, argv);
         if (options.help) {
             std::cout << "Usage: device_simulator [--config PATH] [--samples N]\n"
+                         "       [--device-id ID] [--host IPv4] [--port PORT]\n"
                          "Default config: config/device.json. Runs until interrupted if N is omitted.\n";
             return EXIT_SUCCESS;
         }
-        run(device::load_config(options.config_path), options.sample_limit);
+        auto config = device::load_config(options.config_path);
+        if (options.id) {
+            if (!telemetry::valid_device_id(*options.id)) {
+                throw std::runtime_error("invalid --device-id");
+            }
+            config.device_id = *options.id;
+        }
+        if (options.host) {
+            config.network.host = *options.host;
+            config.network.enabled = true;
+        }
+        if (options.port) {
+            config.network.port = *options.port;
+            config.network.enabled = true;
+        }
+        run(config, options.sample_limit);
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {
         std::cerr << "device_simulator: " << error.what() << '\n';

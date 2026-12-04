@@ -14,6 +14,17 @@ TEST(BoundedQueueTest, RejectsZeroCapacity) {
     EXPECT_THROW(BoundedQueue<int>(0), std::invalid_argument);
 }
 
+TEST(BoundedQueueTest, NonblockingPushRejectsFullAndClosedQueues) {
+    BoundedQueue<int> queue(1);
+    EXPECT_TRUE(queue.try_push(1));
+    EXPECT_FALSE(queue.try_push(2));
+    EXPECT_EQ(queue.pop_for(0ms), 1);
+    EXPECT_TRUE(queue.try_push(2));
+    queue.close();
+    EXPECT_FALSE(queue.try_push(3));
+    EXPECT_EQ(queue.pop_for(0ms), 2);
+}
+
 TEST(BoundedQueueTest, DrainsInOrderAfterClose) {
     BoundedQueue<int> queue(2);
     EXPECT_TRUE(queue.push(10));

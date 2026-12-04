@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Milestone 2 — TCP networking
+
+- Added POSIX socket ownership, bounded framing, versioned JSON validation, and a concurrent monitoring service.
+- Added a bounded device sender queue with heartbeat generation and exponential reconnect delays.
+- Added multi-device, reconnect, heartbeat-timeout, malformed-message, and partial-I/O acceptance checks.
+- Added protocol documentation and recorded threading and delivery decisions.
+
 - Added a sensor interface owned by the sampling worker so hardware sources can replace the simulation.
 - Added tests for sensor exceptions and interruption of the sampling wait.
 - Recorded the original planned dates and the December 4 authorization for autonomous completion.
