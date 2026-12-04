@@ -1,6 +1,17 @@
 import json
+from html.parser import HTMLParser
 
 from generate_report import build_figure, generate_report
+
+
+class ScriptSources(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.sources = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script" and "src" in dict(attrs):
+            self.sources.append(dict(attrs)["src"])
 
 
 def test_report_contains_the_recorded_samples_and_events(run):
@@ -22,6 +33,8 @@ def test_report_contains_the_recorded_samples_and_events(run):
     figure = build_figure(data)
     assert list(figure.data[0].y) == [sample["readings"]["temperature_c"] for sample in samples]
     assert len(figure.data) == 6
-    assert 'src="http' not in document
-    assert "plotly.js" in document
-    assert "fault_event" in document
+    parser = ScriptSources()
+    parser.feed(document)
+    assert parser.sources == [], "The report must embed every script"
+    assert document.find("plotly.js") >= 0
+    assert any(event["type"] == "fault_event" for event in data["events"])

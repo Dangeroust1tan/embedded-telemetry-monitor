@@ -40,4 +40,4 @@ Tests launch the server on port zero and discover the OS-assigned port from its 
 
 The HTML report includes the Plotly runtime so it can be opened offline. Its embedded input data and plotted traces are compared to the actual monitor records by an integration test. Demo assertions and Pytest outcomes supply the pass/fail summary.
 
-The first report test parsed the entire embedded JavaScript bundle with Python's HTML parser. This consumed excessive CPU in the emulated VM after the report was generated. The test now reads the dedicated JSON data block directly and compares it to the source records.
+The first report test searched the entire document for the text `src="http`. It matched an optional icon URL inside Plotly's embedded JavaScript, and Pytest spent excessive CPU formatting a diff of the multi-megabyte document. The test now checks actual script element attributes with an HTML parser and reads the dedicated JSON data block directly.
