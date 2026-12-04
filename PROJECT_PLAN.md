@@ -7,7 +7,7 @@ The original schedule used 15 project days in five three-day milestones. The rev
 | M1 | Nov 16–18, 2026 | v0.1.0 | Simulator implemented Nov 16. Sensor interface added Dec 4. |
 | M2 | Nov 19–21, 2026 | v0.2.0 | Completed Dec 4, 2026. |
 | M3 | Nov 22–24, 2026 | v0.3.0 | Completed Dec 4, 2026. |
-| M4 | Nov 25–27, 2026 | v0.4.0 | Pending |
+| M4 | Nov 25–27, 2026 | v0.4.0 | Completed Dec 4, 2026. |
 | M5 | Nov 28–30, 2026 | v1.0.0 | Pending |
 
 | Milestone | Days | Estimated complexity | Status |
@@ -15,7 +15,7 @@ The original schedule used 15 project days in five three-day milestones. The rev
 | 1. Foundation and device simulation | 1–3 | Medium | Complete |
 | 2. TCP networking | 4–6 | High | Complete |
 | 3. Fault detection and recovery | 7–9 | High | Complete |
-| 4. Automated scenarios and reporting | 10–12 | Medium | Planned |
+| 4. Automated scenarios and reporting | 10–12 | Medium | Complete |
 | 5. CI, robustness, and portfolio release | 13–15 | Medium | Planned |
 
 ## Milestone 1 — Foundation and device simulation
@@ -73,6 +73,8 @@ Verified on Ubuntu with all 45 CTest entries passing. The executable fault scena
 | 12 | Add `scripts/generate_report.py` and `scripts/run_demo.py`. Build a self-contained Plotly HTML report with sensor time series, state transitions, fault markers, and scenario results. Verify chart values against captured telemetry. |
 
 Accept when the harness launches the entire system and verifies scenarios automatically, collects logs, and generates an HTML report whose plotted values match the input records.
+
+Verified all 46 CTest entries, including 24 Pytest scenarios. The demo's three assertions passed, its actual logs and metadata are in `reports/examples`, and its self-contained HTML report was rendered in headless Chrome for visual inspection. Tests compare graph values and embedded input records with monitor-received telemetry. Effective network configuration and the bound ephemeral port are preserved in run metadata.
 
 ## Milestone 5 — CI, robustness, and portfolio release
 

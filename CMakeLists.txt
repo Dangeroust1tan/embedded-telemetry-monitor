@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(EmbeddedTelemetryMonitor VERSION 0.3.0 LANGUAGES CXX)
+project(EmbeddedTelemetryMonitor VERSION 0.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -99,10 +99,20 @@ if(BUILD_TESTING)
                 "$<TARGET_FILE:device_simulator>" "${CMAKE_CURRENT_SOURCE_DIR}")
     set_tests_properties(FaultAcceptance PROPERTIES TIMEOUT 30)
     if(UNIX)
+        execute_process(COMMAND "${Python3_EXECUTABLE}" -c "import pytest, plotly"
+                        RESULT_VARIABLE PYTHON_TEST_DEPENDENCIES)
+        if(NOT PYTHON_TEST_DEPENDENCIES EQUAL 0)
+            message(FATAL_ERROR "Install requirements.txt in a venv and configure with -DPython3_EXECUTABLE=/path/to/venv/bin/python")
+        endif()
         add_test(NAME NetworkAcceptance
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/network_acceptance.py"
                     "$<TARGET_FILE:device_simulator>" "$<TARGET_FILE:telemetry_monitor>"
                     "${CMAKE_CURRENT_SOURCE_DIR}")
         set_tests_properties(NetworkAcceptance PROPERTIES TIMEOUT 45)
+        add_test(NAME PythonIntegration
+            COMMAND "${Python3_EXECUTABLE}" -m pytest "${CMAKE_CURRENT_SOURCE_DIR}/tests/integration"
+                    --build-dir "${CMAKE_CURRENT_BINARY_DIR}"
+                    --artifacts-dir "${CMAKE_CURRENT_BINARY_DIR}/integration-artifacts" -q)
+        set_tests_properties(PythonIntegration PROPERTIES TIMEOUT 240)
     endif()
 endif()

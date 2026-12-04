@@ -3,5 +3,10 @@
 /.local-tools/
 /reports/*
 !/reports/.gitkeep
+!/reports/examples/
+!/reports/examples/**
 __pycache__/
+.pytest_cache/
+/.venv/
 *.jsonl
+!/reports/examples/*.jsonl

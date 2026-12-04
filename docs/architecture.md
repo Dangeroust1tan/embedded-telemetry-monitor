@@ -43,6 +43,14 @@ The monitor writes structured records to stdout and human-readable connectivity 
 
 Fault evaluation runs on the device's main thread. It receives each sample after schedule overrides, updates independent per-sensor severity, then drives the state machine. Fault events and telemetry pass through the same diagnostic sink and network queue. Sensor simulation state remains confined to the sampling thread. The schedule does not mutate the PRNG or sensor model.
 
+## Integration tests and diagnostics
+
+`scripts/harness.py` owns child processes, captures stdout and stderr to per-process files, waits on structured readiness records, and uses bounded polling for assertions. Its context manager terminates remaining children on failure. Pytest records each case outcome and duration, including setup and teardown failures, into the run's `results.json`.
+
+The demo launches two concurrent devices. One follows a sensor and network fault schedule, and the other provides a healthy stream. After verifying the captured streams, health recovery, and reconnect, it writes test results and invokes the report generator.
+
+`scripts/generate_report.py` reads the logs after collection, selects monitor-received telemetry to avoid counting device-local duplicates, groups samples by source log, device, and process session, and plots all five sensor series and device state. It embeds Plotly and the input records in the HTML output. Fault and connectivity markers come from the recorded events. The report test compares plotted values and embedded records against the captured monitor log.
+
 | Milestone | Component | Responsibility |
 | --- | --- | --- |
 | 2 | Framing and device TCP sender | Serialize versioned JSON messages behind a four-byte network-order length prefix. Cap the accepted frame size, handle short reads and writes, and reconnect with bounded delays. |

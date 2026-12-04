@@ -1,80 +1,13 @@
 """Milestone 2 executable acceptance checks. Uses files to avoid pipe backpressure."""
 import json
 from pathlib import Path
-import signal
 import socket
 import struct
-import subprocess
 import sys
 import tempfile
-import time
 
-
-def records(path):
-    if not path.exists():
-        return []
-    return [json.loads(line) for line in path.read_text().splitlines(keepends=True)
-            if line.endswith("\n") and line.strip()]
-
-
-def wait_for(predicate, detail, timeout=8):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        result = predicate()
-        if result:
-            return result
-        time.sleep(0.01)
-    raise AssertionError("Timed out waiting for " + detail)
-
-
-class Processes:
-    def __init__(self, directory):
-        self.directory = Path(directory)
-        self.children = []
-
-    def launch(self, name, args):
-        path = self.directory / (name + ".jsonl")
-        stdout = path.open("w")
-        stderr = path.with_suffix(".stderr").open("w")
-        child = subprocess.Popen(args, stdout=stdout, stderr=stderr)
-        stdout.close()
-        stderr.close()
-        self.children.append(child)
-        return child, path
-
-    def stop(self, child):
-        if child.poll() is None:
-            child.send_signal(signal.SIGTERM)
-            try:
-                child.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                child.kill()
-                child.wait(timeout=3)
-                raise AssertionError("process required SIGKILL")
-        assert child.returncode == 0, f"Process exited with {child.returncode}"
-
-    def close(self):
-        for child in reversed(self.children):
-            if child.poll() is None:
-                child.terminate()
-                try:
-                    child.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    child.kill()
-                    child.wait(timeout=3)
-
-
-def hello(device="raw-device"):
-    return {
-        "protocol_version": 1, "type": "hello", "device_id": device,
-        "session_id": "raw-session", "message_seq": 1,
-        "timestamp": "2026-12-04T00:00:00.000Z", "state": "NORMAL",
-    }
-
-
-def send_frame(sock, message):
-    payload = json.dumps(message).encode()
-    sock.sendall(struct.pack("!I", len(payload)) + payload)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from harness import Processes, hello, records, send_frame, wait_for
 
 
 def main(device, monitor, source):
