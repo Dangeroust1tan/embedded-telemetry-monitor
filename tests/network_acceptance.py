@@ -115,6 +115,21 @@ def main(device, monitor, source):
             wait_for(lambda: len([r for r in records(log2) if r["type"] == "connectivity" and
                                   r["reason"] == "graceful"]) == 2, "graceful disconnects")
 
+            fault_path = Path(directory) / "network-fault.json"
+            fault_path.write_text(json.dumps([
+                {"kind": "disconnect", "start_sample": 5, "duration_ms": 250}
+            ]))
+            injected, _ = processes.launch("injected-network", [
+                device, "--config", str(device_config), "--device-id", "injected-network",
+                "--port", str(port), "--fault-schedule", str(fault_path),
+            ])
+            wait_for(lambda: len([r for r in records(log2) if r["type"] == "connectivity" and
+                                  r["device_id"] == "injected-network" and
+                                  r["connectivity"] == "CONNECTED"]) >= 2, "injected network recovery")
+            wait_for(lambda: any(r["type"] == "telemetry" and r["device_id"] == "injected-network" and
+                                 r["sequence"] >= 20 for r in records(log2)), "post-injection readings")
+            processes.stop(injected)
+
             with socket.create_connection(("127.0.0.1", port), timeout=2) as peer:
                 message = hello()
                 payload = json.dumps(message).encode()

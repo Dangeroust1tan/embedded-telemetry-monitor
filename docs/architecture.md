@@ -41,6 +41,8 @@ The monitor writes structured records to stdout and human-readable connectivity 
 
 ## Remaining components
 
+Fault evaluation runs on the device's main thread. It receives each sample after schedule overrides, updates independent per-sensor severity, then drives the state machine. Fault events and telemetry pass through the same diagnostic sink and network queue. Sensor simulation state remains confined to the sampling thread. The schedule does not mutate the PRNG or sensor model.
+
 | Milestone | Component | Responsibility |
 | --- | --- | --- |
 | 2 | Framing and device TCP sender | Serialize versioned JSON messages behind a four-byte network-order length prefix. Cap the accepted frame size, handle short reads and writes, and reconnect with bounded delays. |
