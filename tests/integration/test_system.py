@@ -1,4 +1,7 @@
 import struct
+import json
+import resource
+import sys
 
 import pytest
 
@@ -219,3 +222,25 @@ def test_partial_body_has_an_overall_deadline(run):
         peer.sendall(struct.pack("!I", 100) + b"{")
         wait_for(lambda: run.received("connection_error"), "partial body timeout")
         assert run.received("connection_error")[0]["detail"] == "socket timeout"
+
+
+def test_monitor_output_failure_returns_nonzero(run):
+    config = run.directory / "limited-monitor-config.json"
+    config.write_text(json.dumps(run.server_config))
+    launcher = (
+        "import os,signal,sys; signal.signal(signal.SIGXFSZ,signal.SIG_IGN);"
+        "os.execv(sys.argv[1],sys.argv[1:])"
+    )
+    child, path = run.launch("limited-monitor", [
+        sys.executable, "-c", launcher, str(run.build_dir / "telemetry_monitor"),
+        "--config", str(config),
+    ])
+    ready = wait_for(lambda: next((r for r in records(path) if r["type"] == "server_ready"), None),
+                     "limited monitor readiness")
+    run.port = ready["port"]
+    limit = path.stat().st_size + 1
+    resource.prlimit(child.pid, resource.RLIMIT_FSIZE, (limit, limit))
+    with run.peer() as peer:
+        send_frame(peer, hello())
+        child.wait(timeout=5)
+    assert child.returncode == 1

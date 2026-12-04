@@ -64,6 +64,7 @@ class Output {
         message["received_at"] = common::utc_timestamp();
         std::cout << message.dump() << '\n' << std::flush;
         if (!std::cout) {
+            failed_ = true;
             throw std::runtime_error("monitor log write failed");
         }
         if (message.value("type", "") == "state_transition") {
@@ -83,8 +84,12 @@ class Output {
         std::cerr << id << " " << status << " (" << reason << ")\n";
     }
 
+    bool failed() const noexcept { return failed_.load(); }
+    void mark_failed() noexcept { failed_ = true; }
+
    private:
     std::mutex mutex_;
+    std::atomic<bool> failed_{false};
 };
 
 void connection(networking::Socket socket, const Config& config, Registry& registry, Output& output,
@@ -172,7 +177,9 @@ struct Worker {
 
 class Workers {
    public:
-    ~Workers() {
+    ~Workers() { join(); }
+
+    void join() {
         for (auto& worker : workers) {
             if (worker.thread.joinable()) {
                 worker.thread.join();
@@ -246,13 +253,22 @@ void serve(const Config& config, std::atomic<bool>& stop) {
             worker.done = done;
             worker.thread = std::thread(
                 [socket = std::move(socket), &config, &registry, &output, &stop, done]() mutable {
-                    connection(std::move(socket), config, registry, output, stop);
+                    try {
+                        connection(std::move(socket), config, registry, output, stop);
+                    } catch (...) {
+                        output.mark_failed();
+                        stop = true;
+                    }
                     *done = true;
                 });
         }
     } catch (...) {
         stop = true;
         throw;
+    }
+    workers.join();
+    if (output.failed()) {
+        throw std::runtime_error("monitor worker or diagnostic failure");
     }
 }
 

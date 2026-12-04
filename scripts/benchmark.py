@@ -110,7 +110,7 @@ def fault_case(build: Path, output: Path) -> dict:
             "fault_capture_to_detection_median_ms": percentile(latencies, 0.5),
             "fault_capture_to_detection_p95_ms": percentile(latencies, 0.95),
             "injected_disconnect_ms": 300, "disconnect_to_reconnection_ms": reconnect,
-            "reconnect_after_injected_pause_ms": max(0.0, reconnect - 300),
+            "reconnect_after_injected_pause_ms": reconnect - 300,
         }
 
 
