@@ -42,6 +42,8 @@ The HTML report includes the Plotly runtime so it can be opened offline. Its emb
 
 The first report test searched the entire document for the text `src="http`. It matched an optional icon URL inside Plotly's embedded JavaScript, and Pytest spent excessive CPU formatting a diff of the multi-megabyte document. The test now checks actual script element attributes with an HTML parser and reads the dedicated JSON data block directly.
 
+The forced log-write failure intentionally leaves a truncated output record. Its capture is retained with a `.truncated` suffix. Aggregate reports read completed JSON Lines captures and include the negative scenario's actual Pytest outcome.
+
 ## Input limits and diagnostics
 
 Release review tightened UTC validation to reject invalid calendar dates and added duplicate-key and JSON-depth rejection. These checks make the network input rules explicit and bound parser recursion. Invalid address settings now fail at startup rather than entering an endless reconnect loop.

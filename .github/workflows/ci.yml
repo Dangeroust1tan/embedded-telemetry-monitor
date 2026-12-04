@@ -39,6 +39,12 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }}
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
+      - name: Generate integration diagnostics
+        if: always()
+        run: |
+          if test -d build/${{ matrix.preset }}/integration-artifacts; then
+            .venv/bin/python scripts/generate_report.py build/${{ matrix.preset }}/integration-artifacts --output reports/integration-${{ matrix.preset }}.html
+          fi
       - name: Run the demonstration
         run: .venv/bin/python scripts/run_demo.py --build-dir build/${{ matrix.preset }} --output-dir reports/ci-demo
       - name: Upload diagnostics
@@ -50,3 +56,4 @@ jobs:
             build/${{ matrix.preset }}/Testing/Temporary/
             build/${{ matrix.preset }}/integration-artifacts/
             reports/ci-demo/
+            reports/integration-*.html

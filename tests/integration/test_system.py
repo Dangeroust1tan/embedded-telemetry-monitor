@@ -244,6 +244,7 @@ def test_monitor_output_failure_returns_nonzero(run):
         send_frame(peer, hello())
         child.wait(timeout=5)
     assert child.returncode == 1
+    path.rename(path.with_suffix(".truncated"))
 
 
 def test_invalid_utf8_peer_does_not_stop_monitor(run):
