@@ -47,3 +47,7 @@ The first report test searched the entire document for the text `src="http`. It 
 Release review tightened UTC validation to reject invalid calendar dates and added duplicate-key and JSON-depth rejection. These checks make the network input rules explicit and bound parser recursion. Invalid address settings now fail at startup rather than entering an endless reconnect loop.
 
 Review also found that a log failure inside a monitor worker could stop the service with a successful main-thread exit. A shared atomic failure indicator now propagates that failure after all workers are joined. A regression test uses a real file-size limit to force the failed write and verifies exit status 1.
+
+## CI action versions
+
+The workflow uses the major versions documented by the upstream action repositories at release preparation. Hosted execution remains pending publication. The upstream usage references are [checkout](https://github.com/actions/checkout), [setup-python](https://github.com/actions/setup-python), and [upload-artifact](https://github.com/actions/upload-artifact).
