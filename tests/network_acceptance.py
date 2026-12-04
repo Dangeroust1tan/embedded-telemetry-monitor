@@ -1,13 +1,10 @@
 """Milestone 2 executable acceptance checks. Uses files to avoid pipe backpressure."""
 import json
 from pathlib import Path
-import signal
 import socket
 import struct
-import subprocess
 import sys
 import tempfile
-import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from harness import Processes, hello, records, send_frame, wait_for

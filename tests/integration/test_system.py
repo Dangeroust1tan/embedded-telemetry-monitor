@@ -1,6 +1,3 @@
-from datetime import datetime
-import json
-import socket
 import struct
 
 import pytest

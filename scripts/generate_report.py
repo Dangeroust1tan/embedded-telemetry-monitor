@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
 import html
 import json
 from pathlib import Path
@@ -61,6 +60,7 @@ def build_figure(data: dict) -> go.Figure:
         # Keep separate sessions and scenarios separate even when a device ID is reused.
         key = (sample["source_log"], sample["device_id"], sample.get("session_id", "local"))
         groups.setdefault(key, []).append(sample)
+    colors = ("#175cd3", "#c4320a", "#067647", "#7a5af8", "#0e7090", "#b54708")
     for index, ((source, device, session), samples) in enumerate(groups.items()):
         samples.sort(key=lambda sample: sample["sequence"])
         group = f"{source}-{device}-{session}"
@@ -70,14 +70,15 @@ def build_figure(data: dict) -> go.Figure:
                 x=[sample["timestamp"] for sample in samples],
                 y=[sample["readings"][sensor] for sample in samples],
                 mode="lines", name=label, legendgroup=group, showlegend=row == 1,
-                connectgaps=False,
+                connectgaps=False, line=dict(color=colors[index % len(colors)]),
             ), row=row, col=1)
         figure.add_trace(go.Scatter(
             x=[sample["timestamp"] for sample in samples],
             y=[STATES.index(sample["state"]) for sample in samples],
             text=[sample["state"] for sample in samples],
             hovertemplate="%{x}<br>%{text}<extra></extra>",
-            mode="lines", line_shape="hv", name=label, legendgroup=group, showlegend=False,
+            mode="lines", line=dict(shape="hv", color=colors[index % len(colors)]),
+            name=label, legendgroup=group, showlegend=False,
         ), row=6, col=1)
     for event in data["events"]:
         if event["type"] == "fault_event":
@@ -89,7 +90,8 @@ def build_figure(data: dict) -> go.Figure:
         elif event["type"] == "connectivity":
             figure.add_vline(x=event["timestamp"], row=6, col=1, line_width=1,
                              line_dash="dash", line_color="#667085")
-    figure.update_yaxes(tickvals=list(range(len(STATES))), ticktext=STATES, row=6, col=1)
+    figure.update_yaxes(tickvals=list(range(len(STATES))), ticktext=STATES,
+                        range=[-0.3, 5.3], row=6, col=1)
     figure.update_layout(height=1500, template="plotly_white", hovermode="x unified",
                          margin=dict(l=110, r=35, t=55, b=55), font=dict(family="Inter, Arial"))
     figure.update_xaxes(title_text="UTC capture time", row=6, col=1)

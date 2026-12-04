@@ -33,3 +33,11 @@ Each sensor keeps its own severity latch. High and low comparisons are normalize
 Schedules replace a reading after sampling, so injected values do not contaminate the PRNG's subsequent simulation. Missing data uses an internal NaN which JSON serializes to null. Fault records identify the sample and include a separate detection timestamp.
 
 The executable fault acceptance test initially expected six activations. Its logs showed five activations and a temperature severity change. The assertion was corrected to match the defined event semantics.
+
+## Reproducible integration scenarios
+
+Tests launch the server on port zero and discover the OS-assigned port from its readiness record. They wait for log predicates with deadlines instead of assuming startup completes after a fixed sleep. Fault windows are tied to sample sequence, seeded sensor settings are copied into the run directory, and every child has its own stdout/stderr files.
+
+The HTML report includes the Plotly runtime so it can be opened offline. Its embedded input data and plotted traces are compared to the actual monitor records by an integration test. Demo assertions and Pytest outcomes supply the pass/fail summary.
+
+The first report test parsed the entire embedded JavaScript bundle with Python's HTML parser. This consumed excessive CPU in the emulated VM after the report was generated. The test now reads the dedicated JSON data block directly and compares it to the source records.

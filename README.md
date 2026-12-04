@@ -8,8 +8,11 @@ On Ubuntu 22.04 or newer, including Ubuntu under WSL2, install the build tools f
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y build-essential cmake ninja-build python3
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+sudo apt-get install -y build-essential cmake ninja-build python3-venv
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPython3_EXECUTABLE="$PWD/.venv/bin/python"
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
@@ -35,3 +38,22 @@ Each sensor model contains a minimum, a nominal value, a maximum, and a jitter a
 - [Architecture](docs/architecture.md)
 - [Device state machine](docs/state_machine.md)
 - [Changelog](CHANGELOG.md)
+
+## Integration tests and diagnostics
+
+```sh
+python -m pytest tests/integration --build-dir build --artifacts-dir reports/tests -q
+python scripts/run_demo.py --build-dir build
+```
+
+The demo prints the path to its self-contained HTML report. It runs two devices, applies sensor faults and a temporary network outage, checks recovery, and preserves each process's logs and configuration. Each run uses a fresh output directory.
+
+To run the processes manually, start the monitor, then launch devices in separate terminals.
+
+```sh
+./build/telemetry_monitor --config config/monitor.json > monitor.jsonl
+./build/device_simulator --device-id device-a --host 127.0.0.1 --port 9000
+./build/device_simulator --device-id device-b --host 127.0.0.1 --port 9000
+```
+
+Generate a fault schedule with `python scripts/inject_faults.py` and pass its output to the device with `--fault-schedule reports/fault-schedule.json`. The disconnect entry requires networking to be enabled.

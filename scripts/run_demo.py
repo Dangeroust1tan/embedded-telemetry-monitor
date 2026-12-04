@@ -7,7 +7,7 @@ from pathlib import Path
 import time
 
 from generate_report import generate_report
-from harness import Run, records, validate_telemetry, wait_for
+from harness import Run, validate_telemetry, wait_for
 from inject_faults import demonstration_schedule
 
 SOURCE = Path(__file__).resolve().parents[1]

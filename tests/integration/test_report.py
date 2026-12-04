@@ -1,26 +1,6 @@
-from html.parser import HTMLParser
 import json
 
-from generate_report import build_figure, generate_report, load_data
-from harness import records
-
-
-class EmbeddedData(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.inside = False
-        self.raw = ""
-
-    def handle_starttag(self, tag, attrs):
-        self.inside = tag == "script" and dict(attrs).get("id") == "run-data"
-
-    def handle_endtag(self, tag):
-        if tag == "script":
-            self.inside = False
-
-    def handle_data(self, data):
-        if self.inside:
-            self.raw += data
+from generate_report import build_figure, generate_report
 
 
 def test_report_contains_the_recorded_samples_and_events(run):
@@ -32,10 +12,10 @@ def test_report_contains_the_recorded_samples_and_events(run):
     run.stop(child)
     destination = run.directory / "diagnostics.html"
     data = generate_report(run.directory, destination)
-    parser = EmbeddedData()
     document = destination.read_text(encoding="utf-8")
-    parser.feed(document)
-    assert json.loads(parser.raw) == data
+    marker = '<script type="application/json" id="run-data">'
+    embedded = document.split(marker, 1)[1].split("</script>", 1)[0]
+    assert json.loads(embedded) == data
     samples = run.received("telemetry")
     assert len(data["telemetry"]) == len(samples) == 16
     assert [sample["readings"] for sample in data["telemetry"]] == [sample["readings"] for sample in samples]
