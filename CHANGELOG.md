@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added a sensor interface owned by the sampling worker so hardware sources can replace the simulation.
+- Added tests for sensor exceptions and interruption of the sampling wait.
+- Recorded the original planned dates and the December 4 authorization for autonomous completion.
+
 ### Milestone 1 — Foundation and device simulation
 
 - Added a C++17 simulator with validated JSON configuration and seeded temperature, voltage, current, CPU utilization, and memory utilization models.

@@ -60,6 +60,7 @@ if(BUILD_TESTING)
         tests/unit/bounded_queue_test.cpp
         tests/unit/config_test.cpp
         tests/unit/sensors_test.cpp
+        tests/unit/sampling_worker_test.cpp
         tests/unit/state_machine_test.cpp
     )
     target_link_libraries(device_unit_tests PRIVATE device_core GTest::gtest_main)
