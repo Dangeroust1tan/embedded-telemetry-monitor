@@ -31,7 +31,15 @@ The main thread writes to stdout synchronously. A blocked output sink can delay 
 
 A sample contains a per-process sequence starting at 1, its UTC capture time, and the five readings. Its destination is currently the local diagnostic log. Each JSON line also contains `type`, `device_id`, `timestamp` and `state`. Telemetry records have `sequence` and `readings`. State transitions have `previous_state`, `event`, and `reason`. Lifecycle records identify the process start.
 
-## Planned components
+## TCP monitoring
+
+On Linux, `device_simulator` adds a network sender thread when networking is enabled. The main thread copies each completed diagnostic record into a bounded outgoing queue. The sender owns the client socket, adds the versioned connection envelope, sends heartbeats between records, and reconnects after errors. A reconnect uses the same process session ID and a fresh connection message counter.
+
+`telemetry_monitor` owns a listening socket and admits up to `max_clients` connection workers. Each worker owns its accepted socket, validates its message stream, and updates a synchronized registry with the latest telemetry and device-reported state. The registry retains up to `max_devices` unique IDs for the monitor process lifetime. Finished workers are joined by the accept loop. Shutdown polls the shared lock-free stop flag and joins all workers before destroying the registry and logger.
+
+The monitor writes structured records to stdout and human-readable connectivity changes to stderr. It timestamps reception independently and emits connectivity events for graceful close, heartbeat timeout, unexpected disconnection, or protocol/I/O failure. The protocol is documented in [protocol.md](protocol.md).
+
+## Remaining components
 
 | Milestone | Component | Responsibility |
 | --- | --- | --- |

@@ -15,9 +15,9 @@ namespace {
 
 using nlohmann::json;
 
-const json& field(const json& object, const char* key, const std::string& path) {
+const json& field(const json& object, const char* key, std::string_view path) {
     if (!object.contains(key)) {
-        throw std::runtime_error(path + key + " is required");
+        throw std::runtime_error(std::string(path) + key + " is required");
     }
     return object.at(key);
 }

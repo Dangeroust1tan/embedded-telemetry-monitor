@@ -29,7 +29,7 @@ struct Config {
     std::chrono::milliseconds sample_interval;
     std::uint32_t seed;
     SensorModels sensors;
-    networking::ClientConfig network;
+    networking::ClientConfig network{};
 };
 
 Config parse_config(std::istream& input);
