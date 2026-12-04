@@ -18,13 +18,13 @@ CPU percentages use one guest CPU as 100%. Total CPU and RSS include the monitor
 
 | Devices | Window (s) | Received samples | Samples/s | Median delay (ms) | p95 delay (ms) | Server CPU | Total CPU | Server RSS (MiB) | Summed RSS (MiB) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 5.055 | 50 | 9.89 | 2.000 | 3.550 | 1.58% | 4.75% | 4.00 | 8.18 |
-| 5 | 5.011 | 248 | 49.49 | 2.000 | 4.000 | 7.78% | 24.15% | 4.07 | 24.93 |
-| 10 | 5.043 | 498 | 98.76 | 2.000 | 5.000 | 14.08% | 44.22% | 4.21 | 45.90 |
-| 25 | 5.100 | 1258 | 246.68 | 2.000 | 8.000 | 34.71% | 105.50% | 4.63 | 108.93 |
-| 50 | 5.339 | 2623 | 491.32 | 4.000 | 20.000 | 72.30% | 205.67% | 5.21 | 213.68 |
+| 1 | 5.027 | 49 | 9.75 | 2.000 | 5.600 | 2.19% | 5.77% | 3.93 | 8.07 |
+| 5 | 5.006 | 248 | 49.54 | 2.000 | 4.000 | 7.59% | 24.57% | 4.07 | 24.93 |
+| 10 | 5.023 | 496 | 98.75 | 3.000 | 8.000 | 15.13% | 49.77% | 4.21 | 45.92 |
+| 25 | 5.116 | 1260 | 246.27 | 2.000 | 6.000 | 33.23% | 102.22% | 4.66 | 108.89 |
+| 50 | 5.246 | 2578 | 491.44 | 3.000 | 10.000 | 70.91% | 198.25% | 5.21 | 213.74 |
 
-The largest tested workload used 50 simultaneous devices and received 2,623 samples in 5.339 seconds. This establishes behavior under the listed conditions. A maximum-capacity or long-duration saturation study was not performed.
+The largest tested workload used 50 simultaneous devices and received 2,578 samples in 5.246 seconds. This establishes behavior under the listed conditions. A maximum-capacity or long-duration saturation study was not performed.
 
 ## Fault and reconnect measurements
 
@@ -35,8 +35,8 @@ A separate case used a 30 ms sampling interval, temperature fault and recovery, 
 | Capture-to-fault detection median | 1.000 ms |
 | Capture-to-fault detection p95 | 1.000 ms |
 | Fault-event observations | 2 |
-| Disconnect trigger to accepted reconnect hello | 304.000 ms |
-| Reconnect beyond the configured 300 ms pause | 4.000 ms |
+| Disconnect trigger to accepted reconnect hello | 313.000 ms |
+| Reconnect beyond the configured 300 ms pause | 13.000 ms |
 
 The two fault observations are activation and clearance in one controlled run. This is a functional measurement with a small sample count. Physical sensor response and waiting until the next sample are outside this interval.
 

@@ -1,5 +1,5 @@
 {
-  "started_at": "2026-12-04T18:24:51.335Z",
+  "started_at": "2026-12-04T19:09:28.127Z",
   "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
   "python": "3.12.3",
   "devices": {
@@ -11,7 +11,7 @@
         "network": {
           "enabled": true,
           "host": "127.0.0.1",
-          "port": 41483,
+          "port": 45653,
           "heartbeat_interval_ms": 250,
           "connect_timeout_ms": 500,
           "reconnect_min_ms": 50,
@@ -143,7 +143,7 @@
         "network": {
           "enabled": true,
           "host": "127.0.0.1",
-          "port": 41483,
+          "port": 45653,
           "heartbeat_interval_ms": 250,
           "connect_timeout_ms": 500,
           "reconnect_min_ms": 50,
@@ -234,7 +234,7 @@
     "max_clients": 128,
     "max_devices": 256
   },
-  "bound_port": 41483,
-  "finished_at": "2026-12-04T18:24:54.830Z",
-  "duration_seconds": 3.4958080229998814
+  "bound_port": 45653,
+  "finished_at": "2026-12-04T19:09:32.081Z",
+  "duration_seconds": 3.9564015519999884
 }

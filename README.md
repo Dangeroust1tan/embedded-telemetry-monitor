@@ -134,6 +134,21 @@ Generate and apply a deterministic schedule.
 
 A schedule can replace sensor readings, mark them unavailable with null, or close the client connection temporarily. The integration harness also tests abrupt device termination and process restart.
 
+An event excerpt from the included capture shows fault activation.
+
+```json
+{
+  "type": "fault_event",
+  "device_id": "demo-faulty",
+  "timestamp": "2026-12-04T19:09:28.695Z",
+  "sequence": 5,
+  "sensor": "temperature_c",
+  "severity": "warning",
+  "action": "activated",
+  "state": "WARNING"
+}
+```
+
 ## Reports and measurements
 
 Download and open the [example HTML report](reports/examples/diagnostics.html) locally. The [actual capture files](reports/examples) include its configurations, source logs, metadata, and three demo assertions. The report embeds Plotly, all five sensor graphs, device states, fault markers, connectivity events, and test outcomes.
@@ -153,6 +168,8 @@ cmake --preset release
 cmake --build --preset release
 .venv/bin/python scripts/benchmark.py --build-dir build/release --output-dir reports/my-benchmark --counts 1,5,10,25,50 --duration 5 --interval-ms 100
 ```
+
+The verified 50-device workload at 100 ms sampling received 2,578 samples in 5.246 seconds, about 491.44 samples/s. Median capture-to-receive delay was 3.0 ms and p95 was 10.0 ms in the four-vCPU Ubuntu VM. The measured windows were approximately five seconds.
 
 The benchmark records accepted telemetry per second, capture-to-receive median/p95 delay, sampled RSS, process CPU, fault processing delay, and reconnect time. Use a new output directory for every run. Results, environment details, and measurement limits are in [benchmark_results.md](docs/benchmark_results.md).
 
