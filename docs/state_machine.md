@@ -33,7 +33,7 @@ stateDiagram-v2
 | RECOVERING | `recovery_confirmed` | NORMAL | The required consecutive healthy samples have arrived. |
 | Any active state | `shutdown` | OFFLINE | Sampling reaches the configured CLI limit or the process handles SIGINT or SIGTERM. |
 
-Events absent from the table leave the state unchanged. A latched `FAULT` holds through warning-only conditions and enters `RECOVERING` once all conditions clear. `OFFLINE` is terminal for the process. Starting a new simulator process creates a fresh state machine and sample sequence. The planned server heartbeat timeout will track device availability from the monitor's perspective.
+Events absent from the table leave the state unchanged. A latched `FAULT` holds through warning-only conditions and enters `RECOVERING` once all conditions clear. `OFFLINE` is terminal for the process. Starting a new simulator process creates a fresh state machine and sample sequence.
 
 ## Thresholds and recovery
 
