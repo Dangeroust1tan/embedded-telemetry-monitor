@@ -19,7 +19,8 @@ SamplingWorker::SamplingWorker(std::unique_ptr<SensorSource> sensors,
       sample_limit_(sample_limit),
       output_(output) {
     if (!sensors_ || interval_.count() <= 0 || (sample_limit_ && *sample_limit_ == 0)) {
-        throw std::invalid_argument("sampling requires a source, positive interval and sample limit");
+        throw std::invalid_argument(
+            "sampling requires a source, positive interval and sample limit");
     }
     thread_ = std::thread(&SamplingWorker::run, this);
 }

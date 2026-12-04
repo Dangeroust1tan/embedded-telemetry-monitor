@@ -12,7 +12,7 @@ constexpr std::size_t max_frame_bytes = 65536;
 using Deadline = std::chrono::steady_clock::time_point;
 
 class Socket {
-public:
+   public:
     explicit Socket(int fd = -1) noexcept : fd_(fd) {}
     ~Socket();
     Socket(Socket&& other) noexcept;
@@ -23,7 +23,7 @@ public:
     int get() const noexcept { return fd_; }
     explicit operator bool() const noexcept { return fd_ >= 0; }
 
-private:
+   private:
     int fd_;
 };
 

@@ -17,7 +17,7 @@ using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
 
 class Registry {
-public:
+   public:
     explicit Registry(std::size_t capacity) : capacity_(capacity) {}
 
     void claim(const std::string& id) {
@@ -46,7 +46,7 @@ public:
         devices_.at(id).connected = false;
     }
 
-private:
+   private:
     struct Device {
         bool connected = false;
         std::string state = "INITIALIZING";
@@ -58,7 +58,7 @@ private:
 };
 
 class Output {
-public:
+   public:
     void record(Json message) {
         std::lock_guard lock(mutex_);
         message["received_at"] = common::utc_timestamp();
@@ -74,18 +74,21 @@ public:
     }
 
     void event(const std::string& id, const std::string& status, const std::string& reason) {
-        record({{"type", "connectivity"}, {"device_id", id}, {"connectivity", status},
-                {"reason", reason}, {"timestamp", common::utc_timestamp()}});
+        record({{"type", "connectivity"},
+                {"device_id", id},
+                {"connectivity", status},
+                {"reason", reason},
+                {"timestamp", common::utc_timestamp()}});
         std::lock_guard lock(mutex_);
         std::cerr << id << " " << status << " (" << reason << ")\n";
     }
 
-private:
+   private:
     std::mutex mutex_;
 };
 
-void connection(networking::Socket socket, const Config& config, Registry& registry,
-                Output& output, std::atomic<bool>& stop) {
+void connection(networking::Socket socket, const Config& config, Registry& registry, Output& output,
+                std::atomic<bool>& stop) {
     std::string id;
     std::string session;
     std::string reason = "unexpected_disconnect";
@@ -94,7 +97,8 @@ void connection(networking::Socket socket, const Config& config, Registry& regis
         std::uint64_t last_message = 0;
         std::uint64_t last_sample = 0;
         while (!stop) {
-            const auto payload = networking::read_frame(socket, Clock::now() + config.heartbeat_timeout, stop);
+            const auto payload =
+                networking::read_frame(socket, Clock::now() + config.heartbeat_timeout, stop);
             auto message = telemetry::parse_message(payload);
             telemetry::validate_message(message);
             const auto type = message.at("type").get<std::string>();
@@ -143,8 +147,10 @@ void connection(networking::Socket socket, const Config& config, Registry& regis
             reason = "protocol_or_io_error";
         }
         try {
-            output.record({{"type", "connection_error"}, {"device_id", id},
-                           {"timestamp", common::utc_timestamp()}, {"detail", detail}});
+            output.record({{"type", "connection_error"},
+                           {"device_id", id},
+                           {"timestamp", common::utc_timestamp()},
+                           {"detail", detail}});
         } catch (...) {
             stop = true;
         }
@@ -165,7 +171,7 @@ struct Worker {
 };
 
 class Workers {
-public:
+   public:
     ~Workers() {
         for (auto& worker : workers) {
             if (worker.thread.joinable()) {
@@ -195,7 +201,8 @@ Config load_config(const std::filesystem::path& path) {
         throw std::runtime_error("cannot open monitor config " + path.string());
     }
     const auto root = Json::parse(input);
-    common::keys(root, {"bind_address", "port", "heartbeat_timeout_ms", "max_clients", "max_devices"},
+    common::keys(root,
+                 {"bind_address", "port", "heartbeat_timeout_ms", "max_clients", "max_devices"},
                  "monitor");
     const auto address = common::text(root, "bind_address", 64);
     common::require_ipv4(address);
@@ -212,8 +219,10 @@ void serve(const Config& config, std::atomic<bool>& stop) {
     Registry registry(config.max_devices);
     Output output;
     Workers workers;
-    auto listener = networking::listen_tcp(config.bind_address, config.port, static_cast<int>(config.max_clients));
-    output.record({{"type", "server_ready"}, {"port", networking::local_port(listener)},
+    auto listener = networking::listen_tcp(config.bind_address, config.port,
+                                           static_cast<int>(config.max_clients));
+    output.record({{"type", "server_ready"},
+                   {"port", networking::local_port(listener)},
                    {"timestamp", common::utc_timestamp()}});
     try {
         while (!stop) {
@@ -226,7 +235,8 @@ void serve(const Config& config, std::atomic<bool>& stop) {
                 continue;
             }
             if (workers.workers.size() == config.max_clients) {
-                output.record({{"type", "connection_rejected"}, {"reason", "max_clients"},
+                output.record({{"type", "connection_rejected"},
+                               {"reason", "max_clients"},
                                {"timestamp", common::utc_timestamp()}});
                 continue;
             }
@@ -234,10 +244,11 @@ void serve(const Config& config, std::atomic<bool>& stop) {
             workers.workers.emplace_back();
             auto& worker = workers.workers.back();
             worker.done = done;
-            worker.thread = std::thread([socket = std::move(socket), &config, &registry, &output, &stop, done]() mutable {
-                connection(std::move(socket), config, registry, output, stop);
-                *done = true;
-            });
+            worker.thread = std::thread(
+                [socket = std::move(socket), &config, &registry, &output, &stop, done]() mutable {
+                    connection(std::move(socket), config, registry, output, stop);
+                    *done = true;
+                });
         }
     } catch (...) {
         stop = true;

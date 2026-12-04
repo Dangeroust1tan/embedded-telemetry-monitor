@@ -18,13 +18,13 @@ std::string_view state_name(State state);
 std::string_view event_name(Event event);
 
 class StateMachine {
-public:
+   public:
     State state() const noexcept { return state_; }
 
     // Returns true when the event changes state.
     bool apply(Event event) noexcept;
 
-private:
+   private:
     State state_ = State::initializing;
 };
 

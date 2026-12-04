@@ -1,17 +1,17 @@
+#include <arpa/inet.h>
+#include <gtest/gtest.h>
+#include <sys/socket.h>
+
 #include <atomic>
 #include <chrono>
 #include <future>
 #include <string>
 #include <thread>
 
-#include <arpa/inet.h>
-#include <sys/socket.h>
-
-#include <gtest/gtest.h>
-#include "networking/socket.hpp"
-#include "telemetry/protocol.hpp"
 #include "common/time.hpp"
 #include "networking/client_config.hpp"
+#include "networking/socket.hpp"
+#include "telemetry/protocol.hpp"
 
 namespace {
 using namespace std::chrono_literals;
@@ -39,8 +39,10 @@ TEST(FramingTest, ReceivesFragmentedAndCoalescedFrames) {
         }
         networking::write_frame(writer, "second", std::chrono::steady_clock::now() + 2s, running);
     });
-    EXPECT_EQ(networking::read_frame(reader, std::chrono::steady_clock::now() + 2s, running), "hello");
-    EXPECT_EQ(networking::read_frame(reader, std::chrono::steady_clock::now() + 2s, running), "second");
+    EXPECT_EQ(networking::read_frame(reader, std::chrono::steady_clock::now() + 2s, running),
+              "hello");
+    EXPECT_EQ(networking::read_frame(reader, std::chrono::steady_clock::now() + 2s, running),
+              "second");
     sending.get();
 }
 
@@ -52,7 +54,8 @@ TEST(FramingTest, HandlesShortWritesWithSmallSocketBuffer) {
     auto sending = std::async(std::launch::async, [&] {
         networking::write_frame(writer, payload, std::chrono::steady_clock::now() + 3s, running);
     });
-    EXPECT_EQ(networking::read_frame(reader, std::chrono::steady_clock::now() + 3s, running), payload);
+    EXPECT_EQ(networking::read_frame(reader, std::chrono::steady_clock::now() + 3s, running),
+              payload);
     sending.get();
 }
 
@@ -110,7 +113,8 @@ TEST(ProtocolTest, ValidatesEnvelopeAndRejectsInvalidValues) {
 }
 
 TEST(ProtocolTest, RejectsDuplicateKeysAndExcessiveNesting) {
-    EXPECT_THROW(telemetry::parse_message(R"({"type":"hello","type":"heartbeat"})"), std::runtime_error);
+    EXPECT_THROW(telemetry::parse_message(R"({"type":"hello","type":"heartbeat"})"),
+                 std::runtime_error);
     const std::string nested = std::string(30, '[') + "0" + std::string(30, ']');
     EXPECT_THROW(telemetry::parse_message(nested), std::runtime_error);
     EXPECT_NO_THROW(telemetry::parse_message(R"({"a":{"x":1},"b":{"x":2}})"));

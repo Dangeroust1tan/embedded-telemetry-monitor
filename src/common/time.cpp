@@ -1,7 +1,7 @@
 #include "common/time.hpp"
 
-#include <ctime>
 #include <array>
+#include <ctime>
 #include <iomanip>
 #include <locale>
 #include <sstream>
@@ -33,8 +33,8 @@ bool valid_utc_timestamp(std::string_view value) {
     const int minute = decimal(value, 14, 2);
     const int second = decimal(value, 17, 2);
     const int millis = decimal(value, 20, 3);
-    if (year < 1 || month < 1 || month > 12 || day < 1 || hour < 0 || hour > 23 ||
-        minute < 0 || minute > 59 || second < 0 || second > 59 || millis < 0) {
+    if (year < 1 || month < 1 || month > 12 || day < 1 || hour < 0 || hour > 23 || minute < 0 ||
+        minute > 59 || second < 0 || second > 59 || millis < 0) {
         return false;
     }
     constexpr std::array days{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
@@ -57,8 +57,8 @@ std::string utc_timestamp(std::chrono::system_clock::time_point at) {
     }
     std::ostringstream output;
     output.imbue(std::locale::classic());
-    output << std::put_time(&utc, "%Y-%m-%dT%H:%M:%S") << '.'
-           << std::setw(3) << std::setfill('0') << millis.count() << 'Z';
+    output << std::put_time(&utc, "%Y-%m-%dT%H:%M:%S") << '.' << std::setw(3) << std::setfill('0')
+           << millis.count() << 'Z';
     return output.str();
 }
 

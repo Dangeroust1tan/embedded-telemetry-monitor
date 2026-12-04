@@ -12,7 +12,7 @@ namespace {
 std::atomic<bool> stop{false};
 static_assert(std::atomic<bool>::is_always_lock_free);
 void shutdown_handler(int) { stop.store(true, std::memory_order_relaxed); }
-}
+}  // namespace
 
 int main(int argc, char* argv[]) {
     try {

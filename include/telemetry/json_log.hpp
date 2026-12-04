@@ -1,20 +1,20 @@
 #pragma once
 
 #include <chrono>
+#include <functional>
+#include <nlohmann/json.hpp>
 #include <ostream>
 #include <string>
 #include <string_view>
-#include <functional>
-#include <nlohmann/json.hpp>
 
-#include "device/state_machine.hpp"
 #include "device/faults.hpp"
+#include "device/state_machine.hpp"
 #include "telemetry/sample.hpp"
 
 namespace telemetry {
 
 class JsonLog {
-public:
+   public:
     using Sink = std::function<void(const nlohmann::json&)>;
     JsonLog(std::ostream& output, std::string device_id, Sink sink = {});
 
@@ -25,7 +25,7 @@ public:
     void fault(const Sample& sample, device::State state, const device::FaultChange& change);
     void injection(const Sample& sample, device::State state, std::chrono::milliseconds duration);
 
-private:
+   private:
     void write(const nlohmann::json& entry);
     std::ostream& output_;
     std::string device_id_;

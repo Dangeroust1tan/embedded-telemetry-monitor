@@ -1,11 +1,12 @@
 #include "device/faults.hpp"
-#include "common/settings.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <set>
 #include <stdexcept>
 #include <utility>
+
+#include "common/settings.hpp"
 
 namespace telemetry {
 Sensor parse_sensor(std::string_view name) {
@@ -27,7 +28,8 @@ Severity evaluate_rule(const FaultRule& rule, double value, Severity previous) {
     const double reading = value * direction;
     const double warning = rule.warning * direction;
     const double critical = rule.critical * direction;
-    if (reading >= critical || (previous == Severity::critical && reading > critical - rule.hysteresis)) {
+    if (reading >= critical ||
+        (previous == Severity::critical && reading > critical - rule.hysteresis)) {
         return Severity::critical;
     }
     if (reading >= warning || (previous != Severity::none && reading > warning - rule.hysteresis)) {
@@ -42,11 +44,14 @@ bool invalid(telemetry::Sensor sensor, double value) {
     }
     // Physical representation limits. Operating thresholds remain configurable.
     switch (sensor) {
-        case telemetry::Sensor::temperature: return value < -273.15 || value > 1.0e6;
+        case telemetry::Sensor::temperature:
+            return value < -273.15 || value > 1.0e6;
         case telemetry::Sensor::voltage:
-        case telemetry::Sensor::current: return value < 0 || value > 1.0e6;
+        case telemetry::Sensor::current:
+            return value < 0 || value > 1.0e6;
         case telemetry::Sensor::cpu:
-        case telemetry::Sensor::memory: return value < 0 || value > 100;
+        case telemetry::Sensor::memory:
+            return value < 0 || value > 100;
     }
     return true;
 }
@@ -55,9 +60,12 @@ bool invalid(telemetry::Sensor sensor, double value) {
 
 std::string_view severity_name(Severity severity) {
     switch (severity) {
-        case Severity::none: return "none";
-        case Severity::warning: return "warning";
-        case Severity::critical: return "critical";
+        case Severity::none:
+            return "none";
+        case Severity::warning:
+            return "warning";
+        case Severity::critical:
+            return "critical";
     }
     return "unknown";
 }
@@ -76,7 +84,8 @@ FaultConfig parse_fault_config(const nlohmann::json& value) {
     }
     std::set<telemetry::Sensor> seen;
     for (const auto& item : rules) {
-        common::keys(item, {"sensor", "direction", "warning", "critical", "hysteresis"}, "fault rule");
+        common::keys(item, {"sensor", "direction", "warning", "critical", "hysteresis"},
+                     "fault rule");
         const auto sensor = telemetry::parse_sensor(common::text(item, "sensor"));
         const auto direction = common::text(item, "direction");
         if ((direction != "high" && direction != "low") || !seen.insert(sensor).second) {
@@ -85,8 +94,8 @@ FaultConfig parse_fault_config(const nlohmann::json& value) {
         FaultRule rule{sensor, direction == "high" ? Direction::high : Direction::low,
                        common::number(item, "warning"), common::number(item, "critical"),
                        common::number(item, "hysteresis")};
-        const auto gap = rule.direction == Direction::high ? rule.critical - rule.warning :
-                                                            rule.warning - rule.critical;
+        const auto gap = rule.direction == Direction::high ? rule.critical - rule.warning
+                                                           : rule.warning - rule.critical;
         if (gap <= 0 || rule.hysteresis <= 0 || rule.hysteresis >= gap) {
             throw std::runtime_error("threshold order or hysteresis is invalid");
         }
@@ -111,8 +120,9 @@ FaultResult FaultDetector::evaluate(const telemetry::Readings& values) {
             severity = Severity::critical;
             reason = std::isfinite(value) ? "invalid_reading" : "missing_reading";
         } else {
-            const auto rule = std::find_if(config_.rules.begin(), config_.rules.end(),
-                                           [sensor](const auto& entry) { return entry.sensor == sensor; });
+            const auto rule =
+                std::find_if(config_.rules.begin(), config_.rules.end(),
+                             [sensor](const auto& entry) { return entry.sensor == sensor; });
             if (rule != config_.rules.end()) {
                 severity = evaluate_rule(*rule, value, active_[index]);
                 if (severity != Severity::none) {

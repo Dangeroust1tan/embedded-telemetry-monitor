@@ -3,8 +3,8 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
-#include <vector>
 #include <nlohmann/json_fwd.hpp>
+#include <vector>
 
 #include "telemetry/sensor.hpp"
 
@@ -23,12 +23,12 @@ struct DisconnectInjection {
 };
 
 class FaultSchedule {
-public:
+   public:
     static FaultSchedule parse(const nlohmann::json& input);
     static FaultSchedule load(const std::filesystem::path& path);
     std::chrono::milliseconds apply(telemetry::Sample& sample) const;
 
-private:
+   private:
     std::vector<SensorInjection> sensors_;
     std::vector<DisconnectInjection> disconnects_;
 };

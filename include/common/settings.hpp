@@ -4,11 +4,10 @@
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
+#include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-
-#include <nlohmann/json.hpp>
 
 namespace common {
 using Json = nlohmann::json;
@@ -52,8 +51,8 @@ inline void keys(const Json& value, std::initializer_list<std::string_view> allo
     }
 }
 
-inline std::uint64_t integer(const Json& object, const char* key,
-                             std::uint64_t minimum, std::uint64_t maximum) {
+inline std::uint64_t integer(const Json& object, const char* key, std::uint64_t minimum,
+                             std::uint64_t maximum) {
     const auto& value = object.at(key);
     if (!value.is_number_integer() ||
         (!value.is_number_unsigned() && value.get<std::int64_t>() < 0)) {

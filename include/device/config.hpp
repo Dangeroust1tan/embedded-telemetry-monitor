@@ -5,8 +5,9 @@
 #include <filesystem>
 #include <istream>
 #include <string>
-#include "networking/client_config.hpp"
+
 #include "device/faults.hpp"
+#include "networking/client_config.hpp"
 
 namespace device {
 

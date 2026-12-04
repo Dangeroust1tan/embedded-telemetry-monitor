@@ -1,7 +1,9 @@
-#include <cmath>
-#include <gtest/gtest.h>
-#include <nlohmann/json.hpp>
 #include "device/fault_schedule.hpp"
+
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <nlohmann/json.hpp>
 
 namespace {
 

@@ -1,16 +1,18 @@
-#include <array>
-#include <chrono>
-#include <cmath>
+#include "device/sensors.hpp"
 
 #include <gtest/gtest.h>
 
-#include "device/sensors.hpp"
+#include <array>
+#include <chrono>
+#include <cmath>
 
 namespace {
 
 device::Config settings() {
     return {
-        "test-device", std::chrono::milliseconds{10}, 123,
+        "test-device",
+        std::chrono::milliseconds{10},
+        123,
         {
             {20, 45, 60, 0.5},
             {4.5, 5, 5.5, 0.02},

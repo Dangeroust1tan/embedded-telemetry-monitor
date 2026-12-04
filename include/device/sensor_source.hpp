@@ -6,7 +6,7 @@ namespace device {
 
 // Called only by the sampling thread. A hardware implementation can own its bus here.
 class SensorSource {
-public:
+   public:
     virtual ~SensorSource() = default;
     virtual telemetry::Readings sample() = 0;
 };

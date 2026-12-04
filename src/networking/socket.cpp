@@ -1,17 +1,17 @@
 #include "networking/socket.hpp"
 
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
 #include <algorithm>
 #include <array>
 #include <cerrno>
 #include <cstring>
 #include <stdexcept>
 #include <utility>
-
-#include <arpa/inet.h>
-#include <netinet/in.h>
-#include <poll.h>
-#include <sys/socket.h>
-#include <unistd.h>
 
 namespace networking {
 namespace {
@@ -34,12 +34,14 @@ sockaddr_in endpoint(const std::string& address, std::uint16_t port) {
 void ready(int fd, short events, Deadline deadline, const std::atomic<bool>& stop) {
     while (!stop.load(std::memory_order_relaxed)) {
         const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
-            deadline - std::chrono::steady_clock::now()).count();
+                                   deadline - std::chrono::steady_clock::now())
+                                   .count();
         if (remaining <= 0) {
             throw std::runtime_error("socket timeout");
         }
         pollfd descriptor{fd, events, 0};
-        const int result = poll(&descriptor, 1, static_cast<int>(std::min<std::int64_t>(remaining, 50)));
+        const int result =
+            poll(&descriptor, 1, static_cast<int>(std::min<std::int64_t>(remaining, 50)));
         if (result < 0 && errno != EINTR) {
             fail("poll");
         }
@@ -127,7 +129,8 @@ Socket connect_tcp(const std::string& address, std::uint16_t port, Deadline dead
         fail("socket");
     }
     const auto target = endpoint(address, port);
-    const int result = connect(socket.get(), reinterpret_cast<const sockaddr*>(&target), sizeof(target));
+    const int result =
+        connect(socket.get(), reinterpret_cast<const sockaddr*>(&target), sizeof(target));
     if (result < 0 && errno != EINPROGRESS) {
         fail("connect");
     }
