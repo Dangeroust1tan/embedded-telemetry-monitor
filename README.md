@@ -1,6 +1,6 @@
 # Embedded Device Telemetry & Fault Monitor
 
-[![Linux verification](https://github.com/Dangeroust1tan/C-Self-project/actions/workflows/ci.yml/badge.svg)](https://github.com/Dangeroust1tan/C-Self-project/actions/workflows/ci.yml)
+[![Linux verification](https://github.com/Dangeroust1tan/embedded-telemetry-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/Dangeroust1tan/embedded-telemetry-monitor/actions/workflows/ci.yml)
 
 A Linux C++17 system that simulates embedded sensors, streams telemetry over TCP, detects configurable faults, and records recovery and connectivity events. Python drives repeatable scenarios and builds offline HTML diagnostic reports from the captured data.
 
